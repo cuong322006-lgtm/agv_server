@@ -91,6 +91,15 @@ class LidarTCPServer:
             self.slam_mapper.notify_s3_heartbeat()
 
         if raw_bytes and len(raw_bytes) > 1:
+            # Gói dữ liệu Cảm biến Siêu âm HC-SR05 (4 byte: [0x55, 0xAA, lo, hi])
+            if len(raw_bytes) == 4 and raw_bytes[0] == 0x55 and raw_bytes[1] == 0xAA:
+                sonar_mm = raw_bytes[2] | (raw_bytes[3] << 8)
+                if self.slam_mapper:
+                    self.slam_mapper.update_ultrasonic(sonar_mm)
+                if self.pending_commands:
+                    return self.pending_commands.popleft()
+                return ""
+
             self.rx_pkt_counter += 1
             self.http_rx_buffer.extend(raw_bytes)
             points = self.parse_ydlidar_x2(self.http_rx_buffer)

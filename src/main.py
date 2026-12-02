@@ -195,6 +195,10 @@ HTML = """
             <button class="btn btn-secondary" onclick="transformCam('flip_h')">⇄ Lật Ngang</button>
             <button class="btn btn-secondary" onclick="transformCam('flip_v')">⇵ Lật Dọc</button>
             
+            <span style="margin-left: 8px;"><b>Chỉnh hướng Lidar:</b></span>
+            <button class="btn" style="background:#ffa801; color:#1e272e;" onclick="rotateLidar(-15)">↺ -15°</button>
+            <button class="btn" style="background:#ffa801; color:#1e272e;" onclick="rotateLidar(15)">↻ +15°</button>
+            <button class="btn" style="background:#ffa801; color:#1e272e;" onclick="rotateLidar(90)">↻ +90°</button>
             <button class="btn btn-danger" style="margin-left: 8px;" onclick="resetMap()">Xóa Bản Đồ SLAM</button>
         </div>
 
@@ -340,6 +344,10 @@ HTML = """
 
             async function resetMap() {
                 await fetch('/api/reset_map', {method: 'POST'});
+            }
+
+            async function rotateLidar(deg) {
+                await fetch('/api/lidar/rotate?deg=' + deg, {method: 'POST'});
             }
 
             async function sendCmd(cmd) {
@@ -496,6 +504,11 @@ async def transform_camera(req: CameraTransformRequest):
 async def reset_map():
     slam_mapper.reset_map()
     return {"success": True}
+
+@app.post("/api/lidar/rotate")
+async def rotate_lidar(deg: float = 15.0):
+    new_offset = slam_mapper.rotate_lidar_offset(deg)
+    return {"success": True, "lidar_offset_deg": new_offset}
 
 @app.post("/api/control")
 async def control_agv(req: ControlCommandRequest):

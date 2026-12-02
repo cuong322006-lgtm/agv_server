@@ -25,6 +25,9 @@ class SLAMMapper:
         self.robot_x_mm = 0.0
         self.robot_y_mm = 0.0
         self.robot_theta_deg = 0.0
+        self.lidar_mount_offset_deg = 5.0  # Góc bù hướng lắp YDLidar X2 mặc định khớp đầu xe (theo ảnh đã căn chỉnh)
+        self.ultrasonic_mm = 0
+        self.last_ultrasonic_time = 0.0
         self.last_command = "X (Dang cho lenh)"
         self.gripper_active = False
         self.trajectory = [(0.0, 0.0)]
@@ -38,6 +41,15 @@ class SLAMMapper:
     def notify_s3_heartbeat(self):
         self.last_s3_seen_time = time.time()
         self.s3_connected = True
+
+    def rotate_lidar_offset(self, delta_deg: float) -> float:
+        self.lidar_mount_offset_deg = (self.lidar_mount_offset_deg + delta_deg) % 360.0
+        print(f"[*] [SLAM] Da xoay goc bu huong dau xe Lidar thanh: {self.lidar_mount_offset_deg:.0f} deg")
+        return self.lidar_mount_offset_deg
+
+    def update_ultrasonic(self, dist_mm: int):
+        self.ultrasonic_mm = int(dist_mm)
+        self.last_ultrasonic_time = time.time()
 
     def apply_control_command(self, cmd: str):
         self.last_s3_seen_time = time.time()
@@ -94,7 +106,7 @@ class SLAMMapper:
         self.s3_connected = True
 
         for angle_deg, dist_mm in points:
-            world_angle = (angle_deg + self.robot_theta_deg) % 360.0
+            world_angle = (angle_deg + self.lidar_mount_offset_deg + self.robot_theta_deg) % 360.0
             bucket = int(round(world_angle)) % 360
 
             if dist_mm <= 40 or dist_mm >= self.max_range_mm:
@@ -199,9 +211,19 @@ class SLAMMapper:
         cv2.circle(vis_map, (rx, ry), 9, (255, 255, 255), 1, cv2.LINE_AA)
 
         head_rad = math.radians(self.robot_theta_deg - 90.0)
-        hx = int(rx + 24 * math.cos(head_rad))
-        hy = int(ry + 24 * math.sin(head_rad))
+        hx = int(rx + 28 * math.cos(head_rad))
+        hy = int(ry + 28 * math.sin(head_rad))
         cv2.arrowedLine(vis_map, (rx, ry), (hx, hy), (100, 255, 100), 2, cv2.LINE_AA, tipLength=0.35)
+
+        # Vẽ chùm tia Cảm biến Siêu âm HC-SR05 phía trước mũi xe nếu đang nhận tín hiệu
+        us_active = (now - self.last_ultrasonic_time) < 2.5 and self.ultrasonic_mm > 0
+        if us_active:
+            us_dist_pix = min(int(self.ultrasonic_mm * self.scale), self.map_size // 2)
+            ux = int(rx + us_dist_pix * math.cos(head_rad))
+            uy = int(ry + us_dist_pix * math.sin(head_rad))
+            us_color = (0, 0, 255) if self.ultrasonic_mm <= 200 else (0, 220, 255)
+            cv2.line(vis_map, (rx, ry), (ux, uy), us_color, 2, cv2.LINE_AA)
+            cv2.circle(vis_map, (ux, uy), 4, us_color, -1, cv2.LINE_AA)
 
         # 6. Thanh trạng thái HUD báo rõ ràng đã nhận được tia Laser từ dây TX của Lidar hay chưa
         hw_active = (now - self.last_hw_scan_time) < 3.0
@@ -221,8 +243,9 @@ class SLAMMapper:
 
         cv2.putText(vis_map, status_text, (10, 22), cv2.FONT_HERSHEY_SIMPLEX, 0.44, status_color, 1, cv2.LINE_AA)
 
-        pose_text = f"Lenh: {self.last_command} | Toa do: ({self.robot_x_mm/1000:.2f}m, {self.robot_y_mm/1000:.2f}m, {int(self.robot_theta_deg)} deg)"
-        cv2.putText(vis_map, pose_text, (10, 44), cv2.FONT_HERSHEY_SIMPLEX, 0.43, (210, 215, 220), 1, cv2.LINE_AA)
+        us_str = f" | SieuAm: {self.ultrasonic_mm/10:.1f}cm" if us_active else ""
+        pose_text = f"Lenh: {self.last_command} | BuGoc: {int(self.lidar_mount_offset_deg)}d{us_str}"
+        cv2.putText(vis_map, pose_text, (10, 44), cv2.FONT_HERSHEY_SIMPLEX, 0.42, (210, 215, 220), 1, cv2.LINE_AA)
 
         ret, buffer = cv2.imencode('.jpg', vis_map, [int(cv2.IMWRITE_JPEG_QUALITY), 85])
         if not ret:

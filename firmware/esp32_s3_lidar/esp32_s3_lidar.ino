@@ -43,10 +43,104 @@ String tunnel_host            = "resolve-extends-agreement-imagination.trycloudf
 const char* tunnel_sync_topic = "cuong_agv_tunnel_2026_secret";
 const char* agv_secret_key    = "Cuong_AGV_Secret_2026";
 
-// ================= 3. CẤU HÌNH CHÂN KẾT NỐI YDLIDAR X2 =================
-int active_lidar_rx_pin    = 16;
-int active_lidar_motor_pin = 15;
+// ================= 3. CẤU HÌNH CHÂN KẾT NỐI YDLIDAR X2 & 4 ĐỘNG CƠ TB6612FNG =================
+int active_lidar_rx_pin    = 11;
+int active_lidar_motor_pin = 12;
 bool lidar_pin_locked      = false;
+
+// Chân 4 Động cơ TB6612FNG theo đúng sơ đồ mạch PCB AGV (Lưu ý: Chọn Tools -> PSRAM -> Disabled)
+#define M1_PWM_PIN  21   // Trước - Trái
+#define M1_IN1_PIN  48
+#define M1_IN2_PIN  47
+
+#define M2_PWM_PIN  36   // Trước - Phải
+#define M2_IN1_PIN  45
+#define M2_IN2_PIN  35
+
+#define M3_PWM_PIN  38   // Sau - Trái
+#define M3_IN1_PIN  40
+#define M3_IN2_PIN  39
+
+#define M4_PWM_PIN  2    // Sau - Phải
+#define M4_IN1_PIN  41
+#define M4_IN2_PIN  42
+
+int MOTOR_SPEED_PWM = 185; // Tốc độ đi thẳng/lùi (0..255)
+int TURN_SPEED_PWM  = 240; // Tốc độ xoay tại chỗ & đi ngang Mecanum (cần lực lớn để thắng ma sát con lăn)
+
+// ================= 4. CẢM BIẾN SIÊU ÂM HC-SR05 (CHỐNG VA CHẠM ĐẦU XE) =================
+#define SONAR_TRIG_PIN  14
+#define SONAR_ECHO_PIN  13
+#define SONAR_STOP_MM   200  // Tự động phanh dừng ngay lập tức nếu vật cản trước mũi <= 20 cm (200 mm)
+
+uint16_t latest_sonar_mm = 0;
+unsigned long last_sonar_read_ms = 0;
+unsigned long last_sonar_send_ms = 0;
+char current_drive_cmd = 'X';
+
+void initUltrasonicHCSR05() {
+  pinMode(SONAR_TRIG_PIN, OUTPUT);
+  digitalWrite(SONAR_TRIG_PIN, LOW);
+  pinMode(SONAR_ECHO_PIN, INPUT);
+}
+
+uint16_t readUltrasonicMM() {
+  digitalWrite(SONAR_TRIG_PIN, LOW);
+  delayMicroseconds(2);
+  digitalWrite(SONAR_TRIG_PIN, HIGH);
+  delayMicroseconds(10);
+  digitalWrite(SONAR_TRIG_PIN, LOW);
+
+  unsigned long dur = pulseIn(SONAR_ECHO_PIN, HIGH, 12000); // Timeout 12ms (~2m) để phản hồi siêu nhanh
+  if (dur == 0) return 0;
+  return (uint16_t)((dur * 343UL) / 2000UL);
+}
+
+// Phanh cứng TB6612FNG (Short Brake) giúp xe khựng lại ngay lập tức không bị trôi quán tính
+void brakeMotorsImmediate() {
+  digitalWrite(M1_IN1_PIN, HIGH); digitalWrite(M1_IN2_PIN, HIGH); analogWrite(M1_PWM_PIN, 0);
+  digitalWrite(M2_IN1_PIN, HIGH); digitalWrite(M2_IN2_PIN, HIGH); analogWrite(M2_PWM_PIN, 0);
+  digitalWrite(M3_IN1_PIN, HIGH); digitalWrite(M3_IN2_PIN, HIGH); analogWrite(M3_PWM_PIN, 0);
+  digitalWrite(M4_IN1_PIN, HIGH); digitalWrite(M4_IN2_PIN, HIGH); analogWrite(M4_PWM_PIN, 0);
+}
+
+void initMotorsTB6612() {
+  int pins[] = {
+    M1_PWM_PIN, M1_IN1_PIN, M1_IN2_PIN,
+    M2_PWM_PIN, M2_IN1_PIN, M2_IN2_PIN,
+    M3_PWM_PIN, M3_IN1_PIN, M3_IN2_PIN,
+    M4_PWM_PIN, M4_IN1_PIN, M4_IN2_PIN
+  };
+  for (int i = 0; i < 12; i++) {
+    pinMode(pins[i], OUTPUT);
+    digitalWrite(pins[i], LOW);
+  }
+}
+
+// speed: -255..+255 (Dương = Tiến, Âm = Lùi, 0 = Dừng)
+void setSingleMotor(int pwmPin, int in1Pin, int in2Pin, int speed) {
+  speed = constrain(speed, -255, 255);
+  if (speed > 0) {
+    digitalWrite(in1Pin, HIGH);
+    digitalWrite(in2Pin, LOW);
+    analogWrite(pwmPin, speed);
+  } else if (speed < 0) {
+    digitalWrite(in1Pin, LOW);
+    digitalWrite(in2Pin, HIGH);
+    analogWrite(pwmPin, -speed);
+  } else {
+    digitalWrite(in1Pin, LOW);
+    digitalWrite(in2Pin, LOW);
+    analogWrite(pwmPin, 0);
+  }
+}
+
+void setMecanumMotors(int m1, int m2, int m3, int m4) {
+  setSingleMotor(M1_PWM_PIN, M1_IN1_PIN, M1_IN2_PIN, m1);
+  setSingleMotor(M2_PWM_PIN, M2_IN1_PIN, M2_IN2_PIN, m2);
+  setSingleMotor(M3_PWM_PIN, M3_IN1_PIN, M3_IN2_PIN, m3);
+  setSingleMotor(M4_PWM_PIN, M4_IN1_PIN, M4_IN2_PIN, m4);
+}
 
 WiFiClientSecure secureClient;
 bool ws_connected = false;
@@ -460,43 +554,63 @@ void autoDetectLidarPin() {
   if (lidar_pin_locked) return;
 
   s3Println("[LIDAR-SCAN] Đang dò tín hiệu UART từ YDLidar X2...");
+  // Ưu tiên chân chuẩn trên mạch PCB mới (RX = GPIO 11, M_EN = GPIO 12)
+  if (tryLidarPinPair(11, 12, 115200)) return;
+  if (tryLidarPinPair(12, 11, 115200)) return;
+  if (tryLidarPinPair(11, 12, 128000)) return;
+  // Dự phòng chân test breadboard cũ (GPIO 16 / 15)
   if (tryLidarPinPair(16, 15, 115200)) return;
   if (tryLidarPinPair(15, 16, 115200)) return;
-  int extra_pins[] = {17, 18, 7, 6, 5, 4, 44};
-  for (int i = 0; i < 7; i++) {
-    if (tryLidarPinPair(extra_pins[i], 15, 115200)) return;
-  }
-  if (tryLidarPinPair(16, 15, 128000)) return;
-  if (tryLidarPinPair(15, 16, 128000)) return;
 
-  pinMode(15, OUTPUT);
-  digitalWrite(15, HIGH);
+  pinMode(12, OUTPUT);
+  digitalWrite(12, HIGH);
   Serial1.end();
   Serial1.setRxBufferSize(4096);
-  Serial1.begin(115200, SERIAL_8N1, 16, 17);
-  active_lidar_rx_pin = 16;
-  active_lidar_motor_pin = 15;
+  Serial1.begin(115200, SERIAL_8N1, 11, 17);
+  active_lidar_rx_pin = 11;
+  active_lidar_motor_pin = 12;
 }
 
 void handleControlCommand(char cmd) {
+  current_drive_cmd = cmd;
   switch (cmd) {
     case 'W':
-      s3Println("[CONTROL] ⬆️ NHẬN LỆNH: TIẾN LÊN (W)");
+      if (latest_sonar_mm > 15 && latest_sonar_mm <= SONAR_STOP_MM) {
+        s3Printf("[SONAR-BRAKE] 🛑 Vật cản trước %u mm (<= 20cm) -> DỪNG NGAY XE!\n", latest_sonar_mm);
+        brakeMotorsImmediate();
+        current_drive_cmd = 'X';
+      } else {
+        s3Println("[CONTROL] ⬆️ TIẾN LÊN (W)");
+        setMecanumMotors(MOTOR_SPEED_PWM, MOTOR_SPEED_PWM, MOTOR_SPEED_PWM, MOTOR_SPEED_PWM);
+      }
       break;
     case 'S':
-      s3Println("[CONTROL] ⬇️ NHẬN LỆNH: LÙI LẠI (S)");
+      s3Println("[CONTROL] ⬇️ LÙI LẠI (S)");
+      setMecanumMotors(-MOTOR_SPEED_PWM, -MOTOR_SPEED_PWM, -MOTOR_SPEED_PWM, -MOTOR_SPEED_PWM);
       break;
     case 'A':
-      s3Println("[CONTROL] ⬅️ NHẬN LỆNH: RẼ TRÁI (A)");
+      s3Println("[CONTROL] ⬅️ XOAY TRÁI (A)");
+      setMecanumMotors(-TURN_SPEED_PWM, TURN_SPEED_PWM, -TURN_SPEED_PWM, TURN_SPEED_PWM);
       break;
     case 'D':
-      s3Println("[CONTROL] ➡️ NHẬN LỆNH: RẼ PHẢI (D)");
+      s3Println("[CONTROL] ➡️ XOAY PHẢI (D)");
+      setMecanumMotors(TURN_SPEED_PWM, -TURN_SPEED_PWM, TURN_SPEED_PWM, -TURN_SPEED_PWM);
+      break;
+    case 'Q':
+      s3Println("[CONTROL] ↖️ ĐI NGANG TRÁI (Q)");
+      setMecanumMotors(-TURN_SPEED_PWM, TURN_SPEED_PWM, TURN_SPEED_PWM, -TURN_SPEED_PWM);
+      break;
+    case 'E':
+      s3Println("[CONTROL] ↗️ ĐI NGANG PHẢI (E)");
+      setMecanumMotors(TURN_SPEED_PWM, -TURN_SPEED_PWM, -TURN_SPEED_PWM, TURN_SPEED_PWM);
       break;
     case 'G':
-      s3Println("[CONTROL] 🦾 NHẬN LỆNH: GẮP HÀNG (G)");
+      s3Println("[CONTROL] 🦾 GẮP HÀNG / PHANH (G)");
+      setMecanumMotors(0, 0, 0, 0);
       break;
     case 'X':
-      s3Println("[CONTROL] 🛑 NHẬN LỆNH: DỪNG XE (X)");
+      s3Println("[CONTROL] 🛑 DỪNG XE (X)");
+      setMecanumMotors(0, 0, 0, 0);
       break;
     default:
       break;
@@ -506,7 +620,7 @@ void handleControlCommand(char cmd) {
 void readIncomingServerCommands() {
   while (secureClient.available()) {
     uint8_t c = secureClient.read();
-    if (c == 'W' || c == 'A' || c == 'S' || c == 'D' || c == 'G' || c == 'X') {
+    if (c == 'W' || c == 'A' || c == 'S' || c == 'D' || c == 'Q' || c == 'E' || c == 'G' || c == 'X') {
       handleControlCommand((char)c);
     }
     else if (c == '#') {
@@ -638,8 +752,10 @@ bool sendWebSocketBinaryLidar(const uint8_t* data, size_t len) {
 void setup() {
   Serial.begin(115200);
   delay(800);
-  s3Println("\n=== KHỞI ĐỘNG ESP32-S3 + YDLIDAR X2 (WSS TUNNEL + CAPTIVE PORTAL + ĐỒNG BỘ KÉP 2 ESP) ===");
+  s3Println("\n=== KHỞI ĐỘNG ESP32-S3 + 4 MOTOR TB6612 + HC-SR05 + YDLIDAR X2 ===");
 
+  initMotorsTB6612();
+  initUltrasonicHCSR05();
   autoDetectLidarPin();
   connectToWiFi();
   syncLatestTunnelFromCloud();
@@ -657,6 +773,25 @@ void loop() {
       delay(500);
       return;
     }
+  }
+
+  // Đọc cảm biến siêu âm HC-SR05 mỗi 40ms + Phanh cứng ngay lập tức nếu đang tiến ('W') mà gặp vật cản <= 20cm
+  if (millis() - last_sonar_read_ms >= 40) {
+    last_sonar_read_ms = millis();
+    uint16_t d_mm = readUltrasonicMM();
+    if (d_mm > 0) latest_sonar_mm = d_mm;
+    if (current_drive_cmd == 'W' && latest_sonar_mm > 15 && latest_sonar_mm <= SONAR_STOP_MM) {
+      brakeMotorsImmediate();
+      current_drive_cmd = 'X';
+      s3Printf("[SONAR-BRAKE] 🛑 PHANH CỨNG KHẨN CẤP! Vật cản trước mặt: %u mm (<= 20cm)\n", latest_sonar_mm);
+    }
+  }
+
+  // Gửi dữ liệu siêu âm 4-byte [0x55, 0xAA, lo, hi] lên Server mỗi 150ms
+  if (millis() - last_sonar_send_ms >= 150) {
+    last_sonar_send_ms = millis();
+    uint8_t us_pkt[4] = {0x55, 0xAA, (uint8_t)(latest_sonar_mm & 0xFF), (uint8_t)((latest_sonar_mm >> 8) & 0xFF)};
+    sendWebSocketBinaryLidar(us_pkt, 4);
   }
 
   readIncomingServerCommands();
@@ -690,10 +825,10 @@ void loop() {
     }
     if (!lidar_pin_locked && millis() - last_pin_check_ms > 6000) {
       last_pin_check_ms = millis();
-      if (active_lidar_rx_pin == 16) {
-        tryLidarPinPair(15, 16, 115200);
+      if (active_lidar_rx_pin == 11) {
+        tryLidarPinPair(12, 11, 115200);
       } else {
-        tryLidarPinPair(16, 15, 115200);
+        tryLidarPinPair(11, 12, 115200);
       }
     }
     delay(8);
