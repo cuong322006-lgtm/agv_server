@@ -28,6 +28,19 @@ class SLAMMapper:
         self.lidar_mount_offset_deg = 5.0  # Góc bù hướng lắp YDLidar X2 mặc định khớp đầu xe (theo ảnh đã căn chỉnh)
         self.ultrasonic_mm = 0
         self.last_ultrasonic_time = 0.0
+
+        # Trạng thái Trạm Định Vị Kho Di Động (Wi-Fi FTM 802.11mc + BLE Beacon - Bán kính 3m)
+        self.beacon_zone_id = 1
+        self.beacon_dist_cm = 0
+        self.beacon_rssi = 0
+        self.beacon_in_zone = False
+        self.beacon_src_mode = 0  # 0=None, 1=BLE, 2=FTM, 3=FTM+BLE
+        self.zone_radius_cm = 300
+        self.last_beacon_time = 0.0
+        self.zone_center_mm = None
+        self.auto_search_state = "IDLE"
+        self.auto_search_target = ""
+
         self.last_command = "X (Dang cho lenh)"
         self.gripper_active = False
         self.trajectory = [(0.0, 0.0)]
@@ -50,6 +63,55 @@ class SLAMMapper:
     def update_ultrasonic(self, dist_mm: int):
         self.ultrasonic_mm = int(dist_mm)
         self.last_ultrasonic_time = time.time()
+
+    def update_beacon(self, zone_id: int, dist_cm: int, rssi_dbm: int, in_zone: bool, src_mode: int):
+        was_in_zone = self.beacon_in_zone
+        self.beacon_zone_id = int(zone_id)
+        self.beacon_dist_cm = int(dist_cm)
+        self.beacon_rssi = int(rssi_dbm)
+        self.beacon_in_zone = bool(in_zone)
+        self.beacon_src_mode = int(src_mode)
+        self.last_beacon_time = time.time()
+
+        # Khi AGV vừa chạm ranh giới 3m lần đầu -> chốt tâm vùng kho ảo trên bản đồ SLAM để hiển thị trực quan
+        if self.beacon_in_zone and (not was_in_zone or self.zone_center_mm is None) and dist_cm > 0:
+            head_rad = math.radians(self.robot_theta_deg - 90.0)
+            cx = self.robot_x_mm + (dist_cm * 10.0) * math.cos(head_rad)
+            cy = self.robot_y_mm + (dist_cm * 10.0) * math.sin(head_rad)
+            self.zone_center_mm = (cx, cy)
+
+    def get_beacon_status(self) -> dict:
+        now = time.time()
+        online = (now - self.last_beacon_time) < 6.0 and self.beacon_dist_cm > 0
+        mode_names = {0: "NONE", 1: "BLE", 2: "FTM", 3: "FTM+BLE"}
+        return {
+            "online": online,
+            "zone_id": self.beacon_zone_id,
+            "dist_cm": self.beacon_dist_cm if online else 0,
+            "dist_m": round(self.beacon_dist_cm / 100.0, 2) if online else 0.0,
+            "rssi": self.beacon_rssi if online else 0,
+            "in_zone": bool(self.beacon_in_zone and online),
+            "radius_cm": self.zone_radius_cm,
+            "mode": mode_names.get(self.beacon_src_mode, "NONE") if online else "OFFLINE",
+            "search_state": self.auto_search_state,
+            "search_target": self.auto_search_target
+        }
+
+    def get_front_obstacle_mm(self) -> float:
+        """Trả về khoảng cách vật cản gần nhất phía trước đầu xe (kết hợp HC-SR05 + Lidar ±25 độ)."""
+        now = time.time()
+        min_d = float(self.max_range_mm)
+        if (now - self.last_ultrasonic_time) < 2.0 and 15 < self.ultrasonic_mm < min_d:
+            min_d = float(self.ultrasonic_mm)
+        if (now - self.last_hw_scan_time) < 2.0:
+            front_deg = int(round(self.robot_theta_deg)) % 360
+            for offset in range(-25, 26):
+                b = (front_deg + offset) % 360
+                if (now - self.polar_updated_at[b]) < 1.5:
+                    d = float(self.polar_dist_mm[b])
+                    if 40 < d < min_d:
+                        min_d = d
+        return min_d
 
     def apply_control_command(self, cmd: str):
         self.last_s3_seen_time = time.time()
@@ -130,6 +192,7 @@ class SLAMMapper:
         self.robot_y_mm = 0.0
         self.robot_theta_deg = 0.0
         self.trajectory = [(0.0, 0.0)]
+        self.zone_center_mm = None
         self.last_command = "R - DA XOA BAN DO"
 
     def get_map_base64(self):
@@ -196,6 +259,18 @@ class SLAMMapper:
         sy = int(ry + (self.map_size * 0.48) * math.sin(sweep_rad))
         cv2.line(vis_map, (rx, ry), (sx, sy), (0, 255, 120), 2, cv2.LINE_AA)
 
+        # 4b. Vẽ vòng tròn Vùng Kho Di Động bán kính 3.0m từ Trạm Định Vị ESP32-S3 (Wi-Fi FTM + BLE)
+        beacon_active = (now - self.last_beacon_time) < 6.0 and self.beacon_dist_cm > 0
+        if beacon_active and self.zone_center_mm is not None:
+            zcx = int(center_x + self.zone_center_mm[0] * self.scale)
+            zcy = int(center_y + self.zone_center_mm[1] * self.scale)
+            zr_pix = int((self.zone_radius_cm * 10.0) * self.scale)
+            zone_col = (0, 255, 220) if self.beacon_in_zone else (0, 180, 255)
+            cv2.circle(vis_map, (zcx, zcy), zr_pix, zone_col, 2, cv2.LINE_AA)
+            cv2.circle(vis_map, (zcx, zcy), 5, zone_col, -1, cv2.LINE_AA)
+            cv2.putText(vis_map, f"KHO Z{self.beacon_zone_id} (3m)", (zcx + 8, zcy - 6),
+                        cv2.FONT_HERSHEY_SIMPLEX, 0.40, zone_col, 1, cv2.LINE_AA)
+
         # 5. Vẽ quỹ đạo & vị trí xe AGV
         if len(self.trajectory) > 1:
             pts = []
@@ -244,8 +319,13 @@ class SLAMMapper:
         cv2.putText(vis_map, status_text, (10, 22), cv2.FONT_HERSHEY_SIMPLEX, 0.44, status_color, 1, cv2.LINE_AA)
 
         us_str = f" | SieuAm: {self.ultrasonic_mm/10:.1f}cm" if us_active else ""
-        pose_text = f"Lenh: {self.last_command} | BuGoc: {int(self.lidar_mount_offset_deg)}d{us_str}"
-        cv2.putText(vis_map, pose_text, (10, 44), cv2.FONT_HERSHEY_SIMPLEX, 0.42, (210, 215, 220), 1, cv2.LINE_AA)
+        if beacon_active:
+            b_tag = "TRONG 3m" if self.beacon_in_zone else "NGOAI 3m"
+            b_str = f" | Z{self.beacon_zone_id}:{self.beacon_dist_cm/100:.2f}m({b_tag})"
+        else:
+            b_str = ""
+        pose_text = f"Lenh: {self.last_command}{us_str}{b_str}"
+        cv2.putText(vis_map, pose_text, (10, 44), cv2.FONT_HERSHEY_SIMPLEX, 0.39, (210, 215, 220), 1, cv2.LINE_AA)
 
         ret, buffer = cv2.imencode('.jpg', vis_map, [int(cv2.IMWRITE_JPEG_QUALITY), 85])
         if not ret:

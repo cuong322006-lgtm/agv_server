@@ -41,6 +41,114 @@ class CameraTransformRequest(BaseModel):
 class ControlCommandRequest(BaseModel):
     command: str
 
+class ZoneSearchRequest(BaseModel):
+    target: str = ""
+
+# === [MỚI NÂNG CẤP - BỘ ĐIỀU PHỐI TỰ ĐỘNG TÌM THÙNG HÀNG TRONG VÙNG KHO 3M] ===
+zone_search_active = False
+zone_search_target = ""
+zone_search_prev_dist_cm = 0
+zone_search_patrol_step = 0
+zone_search_msg = "Chưa kích hoạt (Chờ lệnh tìm hàng)"
+
+def match_target_in_vision(meta: dict, target: str):
+    """Kiểm tra YOLOv8 boxes hoặc mã QR trên Camera có khớp thùng hàng yêu cầu không."""
+    if not meta:
+        return None
+    t = (target or "").strip().lower()
+    qr = (meta.get("qr") or "").strip()
+    if qr and (not t or t in qr.lower()):
+        w = meta.get("w") or 320
+        return {"type": "QR", "label": qr, "cx": w / 2.0, "w": w}
+    boxes = meta.get("boxes") or []
+    w = meta.get("w") or 320
+    for b in boxes:
+        lbl = str(b.get("label", ""))
+        if not t or t in lbl.lower():
+            cx = (float(b.get("x1", 0)) + float(b.get("x2", w))) / 2.0
+            return {"type": "YOLO", "label": lbl, "cx": cx, "w": w}
+    return None
+
+async def zone_3m_auto_search_loop():
+    """
+    Vòng lặp tự hành cho Kho Di Động bán kính 3m (Wi-Fi FTM + BLE Beacon):
+      1. APPROACHING_ZONE : Ở ngoài 3m -> dò sóng tiến tới ranh giới 3m (né vật cản bằng Lidar/HC-SR05).
+      2. SEARCHING_IN_ZONE: Vừa chạm ranh giới <= 3m -> đi tuần tra xung quanh trong vùng 3m tìm đúng thùng hàng.
+      3. TARGET_LOCKED    : Thấy đúng thùng hàng -> căn giữa Camera & tiến lại gần khoảng cách 22cm -> Dừng & báo xong!
+    """
+    global zone_search_active, zone_search_prev_dist_cm, zone_search_patrol_step, zone_search_msg
+    while True:
+        await asyncio.sleep(0.65)
+        if not zone_search_active:
+            continue
+
+        b_stat = slam_mapper.get_beacon_status()
+        meta = vision_ai.get_overlay_metadata()
+        front_mm = slam_mapper.get_front_obstacle_mm()
+
+        # 1. Nếu chưa bắt được sóng Trạm Định Vị ESP32-S3 -> đứng yên chờ
+        if not b_stat["online"]:
+            slam_mapper.auto_search_state = "WAIT_BEACON"
+            zone_search_msg = "⏳ Đang chờ tín hiệu từ Trạm ESP32-S3 (AGV_BEACON_Z1)..."
+            continue
+
+        dist_cm = b_stat["dist_cm"]
+        in_zone = b_stat["in_zone"]
+
+        # 2. Nếu ĐÃ VÀO VÙNG 3M -> ưu tiên kiểm tra Camera xem có đúng thùng hàng cần tìm không
+        if in_zone:
+            hit = match_target_in_vision(meta, zone_search_target)
+            if hit:
+                slam_mapper.auto_search_state = "TARGET_LOCKED"
+                cx, w = hit["cx"], hit["w"]
+                if front_mm <= 240:
+                    await lidar_server.send_command("X")
+                    slam_mapper.auto_search_state = "TARGET_FOUND"
+                    zone_search_msg = f"🎉 ĐÃ TÌM THẤY & TIẾP CẬN '{hit['label']}' (Cách {front_mm/10:.1f}cm)!"
+                    zone_search_active = False
+                    continue
+                if cx < w * 0.36:
+                    zone_search_msg = f"🎯 Thấy '{hit['label']}' bên TRÁI -> Đang xoay căn giữa..."
+                    await lidar_server.send_command("A")
+                elif cx > w * 0.64:
+                    zone_search_msg = f"🎯 Thấy '{hit['label']}' bên PHẢI -> Đang xoay căn giữa..."
+                    await lidar_server.send_command("D")
+                else:
+                    zone_search_msg = f"🎯 Khóa mục tiêu '{hit['label']}' -> Đang tiến lại gần..."
+                    await lidar_server.send_command("W")
+                continue
+
+            # Chưa thấy thùng hàng -> Tuần tra xung quanh bên trong bán kính 3m
+            slam_mapper.auto_search_state = "SEARCHING_IN_ZONE"
+            if front_mm <= 360:
+                zone_search_msg = f"🔄 Trong vùng 3m ({dist_cm/100:.2f}m) | Né vật cản ({front_mm/10:.0f}cm)..."
+                await lidar_server.send_command("A")
+            else:
+                zone_search_patrol_step = (zone_search_patrol_step + 1) % 4
+                if zone_search_patrol_step in (0, 1):
+                    zone_search_msg = f"🔍 Đang tuần tra trong vùng 3m ({dist_cm/100:.2f}m) tìm '{zone_search_target or 'thùng hàng'}'..."
+                    await lidar_server.send_command("W")
+                else:
+                    zone_search_msg = f"🔍 Đang xoay quét Camera trong vùng 3m ({dist_cm/100:.2f}m)..."
+                    await lidar_server.send_command("D")
+            zone_search_prev_dist_cm = dist_cm
+            continue
+
+        # 3. Ở NGOÀI VÙNG 3M -> Dò sóng tiến về phía Trạm Định Vị (Gradient Search)
+        slam_mapper.auto_search_state = "APPROACHING_ZONE"
+        if front_mm <= 360:
+            zone_search_msg = f"🧭 Đang tới vùng 3m ({dist_cm/100:.2f}m) | Né vật cản phía trước..."
+            await lidar_server.send_command("D")
+        elif zone_search_prev_dist_cm > 0 and (dist_cm - zone_search_prev_dist_cm) > 30:
+            # Khoảng cách tăng lên -> đang đi xa trạm -> xoay đổi hướng
+            zone_search_msg = f"🧭 Đang đi lệch khỏi Trạm ({dist_cm/100:.2f}m) -> Xoay đổi hướng..."
+            await lidar_server.send_command("D")
+        else:
+            zone_search_msg = f"🚀 Đang tiến tới ranh giới 3m (Cách Trạm {dist_cm/100:.2f}m)..."
+            await lidar_server.send_command("W")
+        zone_search_prev_dist_cm = dist_cm
+# ==============================================================================
+
 # === [MỚI NÂNG CẤP - ĐỔI WIFI TỪ XA CHO CẢ 2 MẠCH ESP32 KHÔNG CẦN NẠP LẠI CODE] ===
 class RemoteWiFiConfigRequest(BaseModel):
     ssid: str
@@ -233,6 +341,16 @@ HTML = """
             <button class="btn" style="background: #00d8d6; color: #1e272e; margin-left: 6px;" onclick="window.location.href='/api/download_update'">📦 Tải Gói Update Code (.zip)</button>
         </div>
 
+        <!-- === [MỚI NÂNG CẤP - ĐỊNH VỊ KHO DI ĐỘNG 3M (WI-FI FTM + BLE) & TỰ TÌM THÙNG HÀNG] === -->
+        <div class="toolbar" style="border: 1px solid #0be881; background: #1b262c;">
+            <label style="color: #0be881;"><b>📡 Định vị Kho 3m (ESP32-S3 FTM+BLE):</b></label>
+            <span id="beacon-live-badge" style="padding: 4px 10px; border-radius: 12px; background: #485460; color: #fff; font-weight: bold; font-size: 13px;">Chưa thấy Trạm AGV_BEACON_Z1</span>
+            <input type="text" id="zone-target-input" placeholder="Tên thùng / Mã QR (để trống = bất kỳ)" style="width: 230px;" />
+            <button class="btn" style="background: #0be881; color: #1e272e;" onclick="startZoneSearch()">🎯 Tự Tìm Trong Vùng 3m</button>
+            <button class="btn btn-danger" onclick="stopZoneSearch()">⏹ Dừng Tự Động</button>
+            <span id="zone-search-status" style="color: #ffd32a; font-weight: bold; margin-left: 6px;"></span>
+        </div>
+
         <div class="container">
             <div>
                 <h3 style="text-align: center; margin: 5px;">Camera Stream (YOLOv8 + QR)</h3>
@@ -323,6 +441,9 @@ HTML = """
                 if (msg.dataset) {
                     updateDatasetUI(msg.dataset);
                 }
+                if (msg.beacon) {
+                    updateBeaconUI(msg.beacon);
+                }
             };
 
             async function changeCamera() {
@@ -348,6 +469,47 @@ HTML = """
 
             async function rotateLidar(deg) {
                 await fetch('/api/lidar/rotate?deg=' + deg, {method: 'POST'});
+            }
+
+            function updateBeaconUI(b) {
+                if (!b) return;
+                var badge = document.getElementById('beacon-live-badge');
+                var st = document.getElementById('zone-search-status');
+                if (b.online) {
+                    if (b.in_zone) {
+                        badge.style.background = "#05c46b";
+                        badge.style.color = "#1e272e";
+                        badge.innerText = "✅ TRONG VÙNG 3M | Z" + b.zone_id + ": " + b.dist_m.toFixed(2) + "m [" + b.mode + "]";
+                    } else {
+                        badge.style.background = "#ffa801";
+                        badge.style.color = "#1e272e";
+                        badge.innerText = "📡 NGOÀI VÙNG 3M | Z" + b.zone_id + ": " + b.dist_m.toFixed(2) + "m [" + b.mode + "]";
+                    }
+                } else {
+                    badge.style.background = "#485460";
+                    badge.style.color = "#ffffff";
+                    badge.innerText = "Chưa thấy Trạm AGV_BEACON_Z1";
+                }
+                if (b.search_msg) {
+                    st.innerText = b.search_msg;
+                }
+            }
+
+            async function startZoneSearch() {
+                var target = document.getElementById('zone-target-input').value.trim();
+                var res = await fetch('/api/zone_search/start', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({target: target})
+                });
+                var data = await res.json();
+                document.getElementById('zone-search-status').innerText = data.message;
+            }
+
+            async function stopZoneSearch() {
+                var res = await fetch('/api/zone_search/stop', {method: 'POST'});
+                var data = await res.json();
+                document.getElementById('zone-search-status').innerText = data.message;
             }
 
             async function sendCmd(cmd) {
@@ -512,8 +674,43 @@ async def rotate_lidar(deg: float = 15.0):
 
 @app.post("/api/control")
 async def control_agv(req: ControlCommandRequest):
+    global zone_search_active, zone_search_msg
+    # Nếu người dùng bấm phím điều khiển tay -> tự động nhường quyền khỏi chế độ tự tìm hàng
+    if zone_search_active:
+        zone_search_active = False
+        slam_mapper.auto_search_state = "IDLE"
+        zone_search_msg = "Đã dừng chế độ tự tìm hàng (Chuyển sang lái tay)"
     status_msg = await lidar_server.send_command(req.command)
     return {"status": status_msg}
+
+@app.post("/api/zone_search/start")
+async def api_start_zone_search(req: ZoneSearchRequest):
+    global zone_search_active, zone_search_target, zone_search_prev_dist_cm, zone_search_patrol_step, zone_search_msg
+    zone_search_target = req.target.strip()
+    zone_search_prev_dist_cm = 0
+    zone_search_patrol_step = 0
+    zone_search_active = True
+    slam_mapper.auto_search_target = zone_search_target
+    slam_mapper.auto_search_state = "APPROACHING_ZONE"
+    zone_search_msg = f"🚀 Đã bật tự tìm '{zone_search_target or 'thùng hàng bất kỳ'}' trong vùng kho 3m!"
+    print(f"[*] [ZONE-3M] {zone_search_msg}")
+    return {"success": True, "message": zone_search_msg}
+
+@app.post("/api/zone_search/stop")
+async def api_stop_zone_search():
+    global zone_search_active, zone_search_msg
+    zone_search_active = False
+    slam_mapper.auto_search_state = "IDLE"
+    zone_search_msg = "⏹ Đã dừng tìm hàng tự động."
+    await lidar_server.send_command("X")
+    return {"success": True, "message": zone_search_msg}
+
+@app.get("/api/zone_search/status")
+async def api_zone_search_status():
+    st = slam_mapper.get_beacon_status()
+    st["active"] = zone_search_active
+    st["search_msg"] = zone_search_msg
+    return st
 
 # === [MỚI NÂNG CẤP - API CẬP NHẬT WIFI TỪ XA CHO CẢ ESP32-CAM & ESP32-S3] ===
 @app.post("/api/wifi_config")
@@ -640,6 +837,10 @@ async def websocket_endpoint(websocket: WebSocket):
                 if b64_map:
                     payload["map"] = b64_map
                 payload["dataset"] = vision_ai.get_dataset_status()
+                b_stat = slam_mapper.get_beacon_status()
+                b_stat["active"] = zone_search_active
+                b_stat["search_msg"] = zone_search_msg
+                payload["beacon"] = b_stat
                 last_map_sent_time = now
 
             if payload:
@@ -685,6 +886,7 @@ async def startup_event():
     print("[*] Đang khởi động AGV Server (Port 8000 - Push Mode Bảo Mật & Port 8888 - TCP Lidar)...")
     vision_ai.start_camera()
     asyncio.create_task(lidar_server.start())
+    asyncio.create_task(zone_3m_auto_search_loop())
     auto_start_tunnel_if_needed()
 
 if __name__ == "__main__":

@@ -16,6 +16,11 @@
 #include <Preferences.h>
 #include <WebServer.h>
 #include <DNSServer.h>
+#include <esp_wifi.h>
+#include <BLEDevice.h>
+#include <BLEScan.h>
+#include <BLEAdvertisedDevice.h>
+#include <math.h>
 #include <stdarg.h>
 
 // ================= 1. CẤU HÌNH WIFI MẶC ĐỊNH & DỰ PHÒNG =================
@@ -77,6 +82,170 @@ uint16_t latest_sonar_mm = 0;
 unsigned long last_sonar_read_ms = 0;
 unsigned long last_sonar_send_ms = 0;
 char current_drive_cmd = 'X';
+
+// ================= 5. ĐỊNH VỊ TRẠM KHO DI ĐỘNG (WI-FI FTM 802.11mc + BLE BEACON 3.0m) =================
+const char* BEACON_PREFIX = "AGV_BEACON";
+uint8_t  beacon_zone_id        = 1;
+uint16_t beacon_radius_cm      = 300;   // Bán kính vùng kho mặc định: 300 cm (3.0m)
+int8_t   beacon_tx_power_1m    = -59;   // RSSI tham chiếu tại 1m (dBm)
+uint8_t  beacon_ftm_channel    = 6;
+uint8_t  beacon_bssid[6]       = {0};
+bool     beacon_bssid_found    = false;
+
+volatile float    ble_rssi_ema       = 0.0f;
+volatile uint16_t ble_dist_cm        = 0;
+volatile unsigned long last_ble_ms   = 0;
+volatile int8_t   latest_ble_rssi    = 0;
+
+volatile uint16_t ftm_dist_cm        = 0;
+volatile unsigned long last_ftm_ms   = 0;
+volatile bool     ftm_in_progress    = false;
+
+uint16_t beacon_fused_dist_cm  = 0;
+bool     beacon_in_zone        = false;
+uint8_t  beacon_src_mode       = 0;     // 0=Chưa thấy, 1=BLE, 2=FTM, 3=FTM+BLE
+bool     ble_scan_running      = false;
+unsigned long last_ble_scan_ms = 0;
+unsigned long last_ftm_req_ms  = 0;
+unsigned long last_beacon_send_ms = 0;
+BLEScan* pBeaconBLEScan        = nullptr;
+
+void onBleScanDone(BLEScanResults results) {
+  ble_scan_running = false;
+  if (pBeaconBLEScan) {
+    pBeaconBLEScan->clearResults();
+  }
+}
+
+class AGVBeaconBLECallbacks : public BLEAdvertisedDeviceCallbacks {
+  void onResult(BLEAdvertisedDevice advertisedDevice) override {
+    bool matched = false;
+    int rssi = advertisedDevice.getRSSI();
+
+    if (advertisedDevice.haveName()) {
+      String devName = advertisedDevice.getName().c_str();
+      if (devName.startsWith(BEACON_PREFIX)) {
+        matched = true;
+      }
+    }
+
+    if (advertisedDevice.haveManufacturerData()) {
+#if defined(ESP_ARDUINO_VERSION_MAJOR) && ESP_ARDUINO_VERSION_MAJOR >= 3
+      String mfg = advertisedDevice.getManufacturerData();
+      const uint8_t* ptr = (const uint8_t*)mfg.c_str();
+      size_t len = mfg.length();
+#else
+      std::string mfg = advertisedDevice.getManufacturerData();
+      const uint8_t* ptr = (const uint8_t*)mfg.data();
+      size_t len = mfg.size();
+#endif
+      if (len >= 10 && ptr[2] == 'A' && ptr[3] == 'G' && ptr[4] == 'V') {
+        matched = true;
+        beacon_zone_id     = ptr[5];
+        beacon_radius_cm   = (uint16_t)(ptr[6] | ((uint16_t)ptr[7] << 8));
+        beacon_ftm_channel = ptr[8];
+        beacon_tx_power_1m = -(int8_t)ptr[9];
+      }
+    }
+
+    if (!matched) return;
+
+    latest_ble_rssi = (int8_t)rssi;
+    if (ble_rssi_ema == 0.0f) {
+      ble_rssi_ema = (float)rssi;
+    } else {
+      ble_rssi_ema = 0.35f * (float)rssi + 0.65f * ble_rssi_ema;
+    }
+
+    // Mô hình suy hao sóng trong nhà: d(m) = 10 ^ ((TxPower_1m - RSSI) / (10 * n)), n = 2.4
+    float dist_m = powf(10.0f, ((float)beacon_tx_power_1m - ble_rssi_ema) / 24.0f);
+    if (dist_m < 0.10f) dist_m = 0.10f;
+    if (dist_m > 25.0f) dist_m = 25.0f;
+    ble_dist_cm = (uint16_t)(dist_m * 100.0f);
+    last_ble_ms = millis();
+  }
+};
+
+void onWiFiFtmEvent(arduino_event_id_t event, arduino_event_info_t info) {
+  if (event == ARDUINO_EVENT_WIFI_FTM_REPORT) {
+    ftm_in_progress = false;
+    if (info.wifi_ftm_report.status == FTM_STATUS_SUCCESS) {
+      uint32_t d_cm = info.wifi_ftm_report.dist_est;
+      if (d_cm > 0 && d_cm < 5000) {
+        if (ftm_dist_cm == 0) {
+          ftm_dist_cm = (uint16_t)d_cm;
+        } else {
+          ftm_dist_cm = (uint16_t)(0.45f * d_cm + 0.55f * ftm_dist_cm);
+        }
+        last_ftm_ms = millis();
+      }
+    }
+  }
+}
+
+void initBeaconLocator() {
+  WiFi.onEvent(onWiFiFtmEvent, ARDUINO_EVENT_WIFI_FTM_REPORT);
+
+  BLEDevice::init("");
+  pBeaconBLEScan = BLEDevice::getScan();
+  pBeaconBLEScan->setAdvertisedDeviceCallbacks(new AGVBeaconBLECallbacks(), true);
+  pBeaconBLEScan->setActiveScan(false); // Passive scan giúp không ảnh hưởng tới Wi-Fi WebSocket
+  pBeaconBLEScan->setInterval(120);
+  pBeaconBLEScan->setWindow(40);
+  Serial.println("[BEACON-LOCATOR] ✅ Đã khởi tạo bộ định vị Wi-Fi FTM (802.11mc) + BLE Beacon!");
+}
+
+void triggerWiFiFtmMeasurement() {
+  if (!beacon_bssid_found || ftm_in_progress) return;
+  // Chỉ chạy FTM nếu cùng kênh Wi-Fi hiện tại hoặc đang ở trạng thái rảnh để tránh rớt WebSocket
+  wifi_ftm_initiator_cfg_t ftm_cfg = {};
+  memcpy(ftm_cfg.resp_mac, beacon_bssid, 6);
+  ftm_cfg.channel = beacon_ftm_channel;
+  ftm_cfg.frm_count = 8;
+  ftm_cfg.burst_period = 2;
+  if (esp_wifi_ftm_initiate_session(&ftm_cfg) == ESP_OK) {
+    ftm_in_progress = true;
+  }
+}
+
+void serviceBeaconLocator() {
+  unsigned long now = millis();
+
+  // 1. Quét BLE nền bất đồng bộ (non-blocking) mỗi 1.8 giây (thời lượng quét 1s)
+  if (pBeaconBLEScan && !ble_scan_running && (now - last_ble_scan_ms >= 1800)) {
+    last_ble_scan_ms = now;
+    ble_scan_running = pBeaconBLEScan->start(1, onBleScanDone, false);
+  }
+
+  // 2. Đo Wi-Fi FTM định kỳ mỗi 4.5 giây nếu đã phát hiện BSSID trạm định vị
+  if (beacon_bssid_found && !ftm_in_progress && (now - last_ftm_req_ms >= 4500)) {
+    last_ftm_req_ms = now;
+    triggerWiFiFtmMeasurement();
+  }
+  if (ftm_in_progress && (now - last_ftm_req_ms > 2000)) {
+    ftm_in_progress = false;
+  }
+
+  // 3. Hợp nhất (Fusion) khoảng cách Wi-Fi FTM + BLE Beacon
+  bool ble_ok = (ble_dist_cm > 0) && (now - last_ble_ms < 6000);
+  bool ftm_ok = (ftm_dist_cm > 0) && (now - last_ftm_ms < 10000);
+
+  if (ftm_ok && ble_ok) {
+    beacon_fused_dist_cm = (uint16_t)(0.70f * ftm_dist_cm + 0.30f * ble_dist_cm);
+    beacon_src_mode = 3; // FTM + BLE Fusion
+  } else if (ftm_ok) {
+    beacon_fused_dist_cm = ftm_dist_cm;
+    beacon_src_mode = 2; // Wi-Fi FTM
+  } else if (ble_ok) {
+    beacon_fused_dist_cm = ble_dist_cm;
+    beacon_src_mode = 1; // BLE Beacon
+  } else {
+    beacon_fused_dist_cm = 0;
+    beacon_src_mode = 0;
+  }
+
+  beacon_in_zone = (beacon_fused_dist_cm > 0 && beacon_fused_dist_cm <= beacon_radius_cm);
+}
 
 void initUltrasonicHCSR05() {
   pinMode(SONAR_TRIG_PIN, OUTPUT);
@@ -425,6 +594,21 @@ void connectToWiFi() {
   s3Println("\n[WiFi] Đang quét các mạng Wi-Fi 2.4GHz xung quanh...");
   int n = WiFi.scanNetworks();
   if (n > 0) {
+    // Tiện đường quét Wi-Fi: lưu ngay BSSID & Channel của Trạm Định Vị AGV_BEACON để đo Wi-Fi FTM
+    for (int i = 0; i < n; ++i) {
+      String scanned = WiFi.SSID(i);
+      if (scanned.startsWith(BEACON_PREFIX)) {
+        uint8_t* bssid = WiFi.BSSID(i);
+        if (bssid) {
+          memcpy(beacon_bssid, bssid, 6);
+          beacon_ftm_channel = (uint8_t)WiFi.channel(i);
+          beacon_bssid_found = true;
+          s3Printf("   --> [PHÁT HIỆN TRẠM FTM BEACON]: '%s' | Ch: %d | RSSI: %d dBm\n",
+                   scanned.c_str(), beacon_ftm_channel, WiFi.RSSI(i));
+          break;
+        }
+      }
+    }
     if (saved_ssid.length() > 0) {
       String sv_low = saved_ssid;
       sv_low.toLowerCase();
@@ -752,12 +936,13 @@ bool sendWebSocketBinaryLidar(const uint8_t* data, size_t len) {
 void setup() {
   Serial.begin(115200);
   delay(800);
-  s3Println("\n=== KHỞI ĐỘNG ESP32-S3 + 4 MOTOR TB6612 + HC-SR05 + YDLIDAR X2 ===");
+  s3Println("\n=== KHỞI ĐỘNG ESP32-S3 + 4 MOTOR TB6612 + HC-SR05 + YDLIDAR X2 + FTM/BLE BEACON ===");
 
   initMotorsTB6612();
   initUltrasonicHCSR05();
   autoDetectLidarPin();
   connectToWiFi();
+  initBeaconLocator();
   syncLatestTunnelFromCloud();
 }
 
@@ -774,6 +959,9 @@ void loop() {
       return;
     }
   }
+
+  // Cập nhật định vị Trạm Kho Di Động (Wi-Fi FTM + BLE Beacon)
+  serviceBeaconLocator();
 
   // Đọc cảm biến siêu âm HC-SR05 mỗi 40ms + Phanh cứng ngay lập tức nếu đang tiến ('W') mà gặp vật cản <= 20cm
   if (millis() - last_sonar_read_ms >= 40) {
@@ -792,6 +980,23 @@ void loop() {
     last_sonar_send_ms = millis();
     uint8_t us_pkt[4] = {0x55, 0xAA, (uint8_t)(latest_sonar_mm & 0xFF), (uint8_t)((latest_sonar_mm >> 8) & 0xFF)};
     sendWebSocketBinaryLidar(us_pkt, 4);
+  }
+
+  // Gửi dữ liệu Trạm Định Vị 8-byte [0x55, 0xBB, zone_id, flags, dist_lo, dist_hi, rssi_u8, src_mode] mỗi 400ms
+  if (millis() - last_beacon_send_ms >= 400) {
+    last_beacon_send_ms = millis();
+    uint8_t flags = (beacon_in_zone ? 0x01 : 0x00) | ((beacon_src_mode >= 2) ? 0x02 : 0x00);
+    uint8_t rssi_u8 = (latest_ble_rssi < 0) ? (uint8_t)(-latest_ble_rssi) : 0;
+    uint8_t beacon_pkt[8] = {
+      0x55, 0xBB,
+      beacon_zone_id,
+      flags,
+      (uint8_t)(beacon_fused_dist_cm & 0xFF),
+      (uint8_t)((beacon_fused_dist_cm >> 8) & 0xFF),
+      rssi_u8,
+      beacon_src_mode
+    };
+    sendWebSocketBinaryLidar(beacon_pkt, 8);
   }
 
   readIncomingServerCommands();

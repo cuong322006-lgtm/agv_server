@@ -100,6 +100,20 @@ class LidarTCPServer:
                     return self.pending_commands.popleft()
                 return ""
 
+            # Gói dữ liệu Trạm Định Vị Kho Wi-Fi FTM + BLE (8 byte: [0x55, 0xBB, zone_id, flags, dist_lo, dist_hi, rssi_u8, src_mode])
+            if len(raw_bytes) == 8 and raw_bytes[0] == 0x55 and raw_bytes[1] == 0xBB:
+                zone_id = raw_bytes[2]
+                flags = raw_bytes[3]
+                dist_cm = raw_bytes[4] | (raw_bytes[5] << 8)
+                rssi_dbm = -int(raw_bytes[6]) if raw_bytes[6] > 0 else 0
+                src_mode = raw_bytes[7]
+                in_zone = bool(flags & 0x01)
+                if self.slam_mapper:
+                    self.slam_mapper.update_beacon(zone_id, dist_cm, rssi_dbm, in_zone, src_mode)
+                if self.pending_commands:
+                    return self.pending_commands.popleft()
+                return ""
+
             self.rx_pkt_counter += 1
             self.http_rx_buffer.extend(raw_bytes)
             points = self.parse_ydlidar_x2(self.http_rx_buffer)
