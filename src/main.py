@@ -10,6 +10,7 @@ import time as py_time
 from lidar_tcp_server import LidarTCPServer
 from vision_ai import VisionAI
 from slam_mapper import SLAMMapper
+from nav_imitation_ai import NavImitationAI
 import json
 import sys
 
@@ -31,6 +32,7 @@ AGV_SECRET_KEY = os.environ.get("AGV_SECRET_KEY", "Cuong_AGV_Secret_2026")
 slam_mapper = SLAMMapper(map_size=500, max_range_mm=5000)
 lidar_server = LidarTCPServer(host='0.0.0.0', port=8888, slam_mapper=slam_mapper)
 vision_ai = VisionAI()
+nav_ai = NavImitationAI(slam_mapper=slam_mapper, project_root=PROJECT_ROOT)
 
 class CameraSourceRequest(BaseModel):
     source: str
@@ -69,27 +71,59 @@ def match_target_in_vision(meta: dict, target: str):
             return {"type": "YOLO", "label": lbl, "cx": cx, "w": w}
     return None
 
+async def _execute_smart_obstacle_avoidance(clearances: dict, prefix_msg: str) -> str:
+    """Phanh triệt tiêu quán tính, lùi nếu quá sát, và chọn hướng Trái/Phải thoáng hơn để né."""
+    front_mm = clearances["front_mm"]
+    left_mm = clearances["left_mm"]
+    right_mm = clearances["right_mm"]
+    rear_mm = clearances["rear_mm"]
+
+    await lidar_server.send_command("X")
+    await asyncio.sleep(0.08)
+
+    if front_mm <= 260.0 and rear_mm > 350.0:
+        await lidar_server.send_command("S")
+        await asyncio.sleep(0.16)
+        await lidar_server.send_command("X")
+        return f"{prefix_msg} | Quá sát ({front_mm/10:.0f}cm) -> Phanh & lùi nhẹ..."
+
+    if left_mm >= right_mm:
+        await lidar_server.send_command("A")
+        return f"{prefix_msg} | Né vật cản ({front_mm/10:.0f}cm) -> Rẽ TRÁI (thoáng {left_mm/10:.0f}cm)..."
+    else:
+        await lidar_server.send_command("D")
+        return f"{prefix_msg} | Né vật cản ({front_mm/10:.0f}cm) -> Rẽ PHẢI (thoáng {right_mm/10:.0f}cm)..."
+
 async def zone_3m_auto_search_loop():
     """
     Vòng lặp tự hành cho Kho Di Động bán kính 3m (Wi-Fi FTM + BLE Beacon):
-      1. APPROACHING_ZONE : Ở ngoài 3m -> dò sóng tiến tới ranh giới 3m (né vật cản bằng Lidar/HC-SR05).
+      1. APPROACHING_ZONE : Ở ngoài 3m -> dò sóng tiến tới ranh giới 3m (né vật cản chủ động bằng Lidar + HC-SR05).
       2. SEARCHING_IN_ZONE: Vừa chạm ranh giới <= 3m -> đi tuần tra xung quanh trong vùng 3m tìm đúng thùng hàng.
-      3. TARGET_LOCKED    : Thấy đúng thùng hàng -> căn giữa Camera & tiến lại gần khoảng cách 22cm -> Dừng & báo xong!
+      3. TARGET_LOCKED    : Thấy đúng thùng hàng -> căn giữa Camera & tiến lại gần khoảng cách 24cm -> Dừng & báo xong!
     """
     global zone_search_active, zone_search_prev_dist_cm, zone_search_patrol_step, zone_search_msg
+    OBSTACLE_AVOID_MM = 460.0
+    was_active = False
+
     while True:
-        await asyncio.sleep(0.65)
+        await asyncio.sleep(0.18)
         if not zone_search_active:
+            if was_active:
+                await lidar_server.send_command("X")
+                was_active = False
             continue
+        was_active = True
 
         b_stat = slam_mapper.get_beacon_status()
         meta = vision_ai.get_overlay_metadata()
-        front_mm = slam_mapper.get_front_obstacle_mm()
+        clearances = slam_mapper.get_sector_clearances()
+        front_mm = clearances["front_mm"]
 
         # 1. Nếu chưa bắt được sóng Trạm Định Vị ESP32-S3 -> đứng yên chờ
         if not b_stat["online"]:
             slam_mapper.auto_search_state = "WAIT_BEACON"
             zone_search_msg = "⏳ Đang chờ tín hiệu từ Trạm ESP32-S3 (AGV_BEACON_Z1)..."
+            await lidar_server.send_command("X")
             continue
 
         dist_cm = b_stat["dist_cm"]
@@ -106,6 +140,7 @@ async def zone_3m_auto_search_loop():
                     slam_mapper.auto_search_state = "TARGET_FOUND"
                     zone_search_msg = f"🎉 ĐÃ TÌM THẤY & TIẾP CẬN '{hit['label']}' (Cách {front_mm/10:.1f}cm)!"
                     zone_search_active = False
+                    was_active = False
                     continue
                 if cx < w * 0.36:
                     zone_search_msg = f"🎯 Thấy '{hit['label']}' bên TRÁI -> Đang xoay căn giữa..."
@@ -120,12 +155,13 @@ async def zone_3m_auto_search_loop():
 
             # Chưa thấy thùng hàng -> Tuần tra xung quanh bên trong bán kính 3m
             slam_mapper.auto_search_state = "SEARCHING_IN_ZONE"
-            if front_mm <= 360:
-                zone_search_msg = f"🔄 Trong vùng 3m ({dist_cm/100:.2f}m) | Né vật cản ({front_mm/10:.0f}cm)..."
-                await lidar_server.send_command("A")
+            if front_mm <= OBSTACLE_AVOID_MM:
+                zone_search_msg = await _execute_smart_obstacle_avoidance(
+                    clearances, f"🔄 Trong vùng 3m ({dist_cm/100:.2f}m)"
+                )
             else:
-                zone_search_patrol_step = (zone_search_patrol_step + 1) % 4
-                if zone_search_patrol_step in (0, 1):
+                zone_search_patrol_step = (zone_search_patrol_step + 1) % 12
+                if zone_search_patrol_step < 6:
                     zone_search_msg = f"🔍 Đang tuần tra trong vùng 3m ({dist_cm/100:.2f}m) tìm '{zone_search_target or 'thùng hàng'}'..."
                     await lidar_server.send_command("W")
                 else:
@@ -136,17 +172,35 @@ async def zone_3m_auto_search_loop():
 
         # 3. Ở NGOÀI VÙNG 3M -> Dò sóng tiến về phía Trạm Định Vị (Gradient Search)
         slam_mapper.auto_search_state = "APPROACHING_ZONE"
-        if front_mm <= 360:
-            zone_search_msg = f"🧭 Đang tới vùng 3m ({dist_cm/100:.2f}m) | Né vật cản phía trước..."
-            await lidar_server.send_command("D")
+        if front_mm <= OBSTACLE_AVOID_MM:
+            zone_search_msg = await _execute_smart_obstacle_avoidance(
+                clearances, f"🧭 Tới vùng 3m ({dist_cm/100:.2f}m)"
+            )
         elif zone_search_prev_dist_cm > 0 and (dist_cm - zone_search_prev_dist_cm) > 30:
-            # Khoảng cách tăng lên -> đang đi xa trạm -> xoay đổi hướng
+            # Khoảng cách tăng lên -> đang đi xa trạm -> xoay về phía thoáng hơn để đổi hướng
+            turn_cmd = "A" if clearances["left_mm"] >= clearances["right_mm"] else "D"
             zone_search_msg = f"🧭 Đang đi lệch khỏi Trạm ({dist_cm/100:.2f}m) -> Xoay đổi hướng..."
-            await lidar_server.send_command("D")
+            await lidar_server.send_command(turn_cmd)
         else:
             zone_search_msg = f"🚀 Đang tiến tới ranh giới 3m (Cách Trạm {dist_cm/100:.2f}m)..."
             await lidar_server.send_command("W")
         zone_search_prev_dist_cm = dist_cm
+
+async def nav_imitation_loop():
+    """Vòng lặp ghi mẫu lái tay định kỳ & điều khiển xe tự hành bằng Imitation Learning."""
+    was_auto = False
+    while True:
+        await asyncio.sleep(0.18)
+        if nav_ai.recording:
+            nav_ai.tick_periodic_recording()
+
+        if nav_ai.autopilot_active:
+            was_auto = True
+            cmd, conf, msg = nav_ai.predict_next_command()
+            await lidar_server.send_command(cmd)
+        elif was_auto:
+            await lidar_server.send_command("X")
+            was_auto = False
 # ==============================================================================
 
 # === [MỚI NÂNG CẤP - ĐỔI WIFI TỪ XA CHO CẢ 2 MẠCH ESP32 KHÔNG CẦN NẠP LẠI CODE] ===
@@ -351,6 +405,18 @@ HTML = """
             <span id="zone-search-status" style="color: #ffd32a; font-weight: bold; margin-left: 6px;"></span>
         </div>
 
+        <!-- === [MỚI NÂNG CẤP - IMITATION LEARNING (GHI DỮ LIỆU LÁI MẪU -> TRAIN AI -> TỰ LÁI)] === -->
+        <div class="toolbar" style="border: 1px solid #a55eea; background: #221f30;">
+            <label style="color: #d2a8ff;"><b>🧠 AI Tự Học Điều Hướng (Imitation Learning):</b></label>
+            <button id="btn-nav-rec" class="btn" style="background: #ff5e57; color: white;" onclick="toggleNavRecord()">🔴 Ghi Dữ Liệu Lái Mẫu</button>
+            <button id="btn-nav-train" class="btn btn-secondary" onclick="trainNavAI()">🎓 Train AI (60 epochs)</button>
+            <button id="btn-nav-auto" class="btn" style="background: #05c46b; color: #1e272e;" onclick="startNavAutopilot()">🤖 Chạy AI Tự Học</button>
+            <button class="btn btn-danger" onclick="stopNavAutopilot()">⏹ Dừng AI</button>
+            <button class="btn" style="background: #485460; color: white;" onclick="clearNavDataset()">🗑️ Xóa Mẫu</button>
+            <span id="nav-ai-stats" style="color: #0be881; font-weight: bold; margin-left: 6px;">Mẫu: 0 | Model: Chưa có</span>
+            <span id="nav-ai-status" style="color: #ffd32a; font-weight: bold; margin-left: 8px;"></span>
+        </div>
+
         <div class="container">
             <div>
                 <h3 style="text-align: center; margin: 5px;">Camera Stream (YOLOv8 + QR)</h3>
@@ -444,6 +510,9 @@ HTML = """
                 if (msg.beacon) {
                     updateBeaconUI(msg.beacon);
                 }
+                if (msg.nav_ai) {
+                    updateNavAIUI(msg.nav_ai);
+                }
             };
 
             async function changeCamera() {
@@ -511,6 +580,80 @@ HTML = """
                 var data = await res.json();
                 document.getElementById('zone-search-status').innerText = data.message;
             }
+
+            // === [MỚI NÂNG CẤP - HÀM UI CHO IMITATION LEARNING] ===
+            function updateNavAIUI(n) {
+                if (!n) return;
+                var btnRec = document.getElementById('btn-nav-rec');
+                var btnTrain = document.getElementById('btn-nav-train');
+                var btnAuto = document.getElementById('btn-nav-auto');
+                var statsEl = document.getElementById('nav-ai-stats');
+                var stEl = document.getElementById('nav-ai-status');
+
+                if (n.recording) {
+                    btnRec.style.background = "#ff3f34";
+                    btnRec.innerText = "⏹ Dừng Ghi Mẫu (" + n.total_samples + ")";
+                } else {
+                    btnRec.style.background = "#ffa801";
+                    btnRec.style.color = "#1e272e";
+                    btnRec.innerText = "🔴 Ghi Dữ Liệu Lái Mẫu";
+                }
+
+                if (n.training_in_progress) {
+                    btnTrain.disabled = true;
+                    btnTrain.innerText = "⏳ Đang Train (" + n.train_epoch + "/" + n.train_total_epochs + ")";
+                } else {
+                    btnTrain.disabled = false;
+                    btnTrain.innerText = "🎓 Train AI (60 epochs)";
+                }
+
+                if (n.autopilot_active) {
+                    btnAuto.style.background = "#0be881";
+                    btnAuto.innerText = "🤖 Đang Tự Lái...";
+                } else {
+                    btnAuto.style.background = "#05c46b";
+                    btnAuto.innerText = "🤖 Chạy AI Tự Học";
+                }
+
+                var modelTxt = n.model_loaded ? ("Đã nạp (Val " + (n.val_acc * 100).toFixed(1) + "%)") : "Chưa có";
+                statsEl.innerText = "Mẫu: " + n.total_samples + " | Model: " + modelTxt;
+                if (n.status_message) {
+                    stEl.innerText = n.status_message;
+                }
+            }
+
+            async function toggleNavRecord() {
+                var res = await fetch('/api/nav_ai/record/toggle', {method: 'POST'});
+                var data = await res.json();
+                updateNavAIUI(data);
+            }
+
+            async function trainNavAI() {
+                var res = await fetch('/api/nav_ai/train', {method: 'POST'});
+                var data = await res.json();
+                document.getElementById('nav-ai-status').innerText = data.message;
+            }
+
+            async function startNavAutopilot() {
+                var res = await fetch('/api/nav_ai/autopilot/start', {method: 'POST'});
+                var data = await res.json();
+                document.getElementById('nav-ai-status').innerText = data.message;
+            }
+
+            async function stopNavAutopilot() {
+                var res = await fetch('/api/nav_ai/autopilot/stop', {method: 'POST'});
+                var data = await res.json();
+                document.getElementById('nav-ai-status').innerText = data.message;
+            }
+
+            async function clearNavDataset() {
+                if (!confirm("Bạn có chắc muốn xóa toàn bộ dữ liệu lái mẫu đã ghi?")) return;
+                var res = await fetch('/api/nav_ai/dataset/clear', {method: 'POST'});
+                var data = await res.json();
+                updateNavAIUI(data);
+            }
+
+            fetch('/api/nav_ai/status').then(r => r.json()).then(d => updateNavAIUI(d)).catch(() => {});
 
             async function sendCmd(cmd) {
                 var res = await fetch('/api/control', {
@@ -675,17 +818,23 @@ async def rotate_lidar(deg: float = 15.0):
 @app.post("/api/control")
 async def control_agv(req: ControlCommandRequest):
     global zone_search_active, zone_search_msg
-    # Nếu người dùng bấm phím điều khiển tay -> tự động nhường quyền khỏi chế độ tự tìm hàng
+    # Nếu người dùng bấm phím điều khiển tay -> tự động nhường quyền khỏi chế độ tự tìm hàng / AI tự học
     if zone_search_active:
         zone_search_active = False
         slam_mapper.auto_search_state = "IDLE"
         zone_search_msg = "Đã dừng chế độ tự tìm hàng (Chuyển sang lái tay)"
+    if nav_ai.autopilot_active:
+        nav_ai.autopilot_active = False
+        nav_ai.status_message = "Đã dừng AI Tự Học (Chuyển sang lái tay / DAgger)"
+    nav_ai.record_manual_command(req.command)
     status_msg = await lidar_server.send_command(req.command)
     return {"status": status_msg}
 
 @app.post("/api/zone_search/start")
 async def api_start_zone_search(req: ZoneSearchRequest):
     global zone_search_active, zone_search_target, zone_search_prev_dist_cm, zone_search_patrol_step, zone_search_msg
+    if nav_ai.autopilot_active:
+        nav_ai.stop_autopilot()
     zone_search_target = req.target.strip()
     zone_search_prev_dist_cm = 0
     zone_search_patrol_step = 0
@@ -711,6 +860,38 @@ async def api_zone_search_status():
     st["active"] = zone_search_active
     st["search_msg"] = zone_search_msg
     return st
+
+# === [MỚI NÂNG CẤP - API IMITATION LEARNING (HỌC BẮT CHƯỚC LÁI XE TỰ HÀNH)] ===
+@app.get("/api/nav_ai/status")
+async def api_nav_ai_status():
+    return nav_ai.get_status()
+
+@app.post("/api/nav_ai/record/toggle")
+async def api_nav_ai_toggle_record():
+    return nav_ai.toggle_recording()
+
+@app.post("/api/nav_ai/train")
+async def api_nav_ai_train():
+    return nav_ai.start_training_async(epochs=60)
+
+@app.post("/api/nav_ai/autopilot/start")
+async def api_nav_ai_autopilot_start():
+    global zone_search_active, zone_search_msg
+    if zone_search_active:
+        zone_search_active = False
+        slam_mapper.auto_search_state = "IDLE"
+        zone_search_msg = "Đã tắt Tìm Vùng 3m (Chuyển sang AI Tự Học)"
+    return nav_ai.start_autopilot()
+
+@app.post("/api/nav_ai/autopilot/stop")
+async def api_nav_ai_autopilot_stop():
+    res = nav_ai.stop_autopilot()
+    await lidar_server.send_command("X")
+    return res
+
+@app.post("/api/nav_ai/dataset/clear")
+async def api_nav_ai_dataset_clear():
+    return nav_ai.clear_dataset()
 
 # === [MỚI NÂNG CẤP - API CẬP NHẬT WIFI TỪ XA CHO CẢ ESP32-CAM & ESP32-S3] ===
 @app.post("/api/wifi_config")
@@ -841,6 +1022,7 @@ async def websocket_endpoint(websocket: WebSocket):
                 b_stat["active"] = zone_search_active
                 b_stat["search_msg"] = zone_search_msg
                 payload["beacon"] = b_stat
+                payload["nav_ai"] = nav_ai.get_status()
                 last_map_sent_time = now
 
             if payload:
@@ -887,6 +1069,7 @@ async def startup_event():
     vision_ai.start_camera()
     asyncio.create_task(lidar_server.start())
     asyncio.create_task(zone_3m_auto_search_loop())
+    asyncio.create_task(nav_imitation_loop())
     auto_start_tunnel_if_needed()
 
 if __name__ == "__main__":

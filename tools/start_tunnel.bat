@@ -1,7 +1,7 @@
 @echo off
 cd /d "%~dp0"
 echo =================================================================
-echo   DUONG HAM INTERNET BAO MAT (TU DONG DONG BO VOI ESP32-CAM & S3)
+echo   DUONG HAM INTERNET BAO MAT (TU DONG DONG BO VOI ESP32-CAM ^& S3)
 echo =================================================================
 echo.
 if not exist venv (
@@ -9,7 +9,9 @@ if not exist venv (
     call install.bat
 )
 call venv\Scripts\activate.bat
-if exist "src\run_tunnel_sync.py" (
+if exist "..\src\run_tunnel_sync.py" (
+    python ..\src\run_tunnel_sync.py
+) else if exist "src\run_tunnel_sync.py" (
     python src\run_tunnel_sync.py
 ) else (
     python run_tunnel_sync.py

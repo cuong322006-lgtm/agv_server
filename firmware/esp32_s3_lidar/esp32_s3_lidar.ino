@@ -70,17 +70,19 @@ bool lidar_pin_locked      = false;
 #define M4_IN1_PIN  41
 #define M4_IN2_PIN  42
 
-int MOTOR_SPEED_PWM = 185; // Tốc độ đi thẳng/lùi (0..255)
-int TURN_SPEED_PWM  = 240; // Tốc độ xoay tại chỗ & đi ngang Mecanum (cần lực lớn để thắng ma sát con lăn)
+int MOTOR_SPEED_PWM = 145; // Tốc độ đi thẳng/lùi (0..255) - giảm nhẹ để phanh chuẩn, tránh trượt quán tính
+int TURN_SPEED_PWM  = 230; // Tốc độ xoay tại chỗ & đi ngang Mecanum (cần lực lớn để thắng ma sát con lăn)
 
 // ================= 4. CẢM BIẾN SIÊU ÂM HC-SR05 (CHỐNG VA CHẠM ĐẦU XE) =================
-#define SONAR_TRIG_PIN  14
-#define SONAR_ECHO_PIN  13
-#define SONAR_STOP_MM   200  // Tự động phanh dừng ngay lập tức nếu vật cản trước mũi <= 20 cm (200 mm)
+#define SONAR_TRIG_PIN   14
+#define SONAR_ECHO_PIN   13
+#define SONAR_STOP_MM    300  // Tự động phanh dừng ngay lập tức nếu vật cản trước mũi <= 30 cm (300 mm)
+#define CMD_WATCHDOG_MS  550  // Tự động phanh nếu quá 550ms không có lệnh mới (chống trôi khi lag mạng)
 
 uint16_t latest_sonar_mm = 0;
 unsigned long last_sonar_read_ms = 0;
 unsigned long last_sonar_send_ms = 0;
+unsigned long last_drive_cmd_ms = 0;
 char current_drive_cmd = 'X';
 
 // ================= 5. ĐỊNH VỊ TRẠM KHO DI ĐỘNG (WI-FI FTM 802.11mc + BLE BEACON 3.0m) =================
@@ -757,6 +759,7 @@ void autoDetectLidarPin() {
 
 void handleControlCommand(char cmd) {
   current_drive_cmd = cmd;
+  last_drive_cmd_ms = millis();
   switch (cmd) {
     case 'W':
       if (latest_sonar_mm > 15 && latest_sonar_mm <= SONAR_STOP_MM) {
@@ -971,8 +974,14 @@ void loop() {
     if (current_drive_cmd == 'W' && latest_sonar_mm > 15 && latest_sonar_mm <= SONAR_STOP_MM) {
       brakeMotorsImmediate();
       current_drive_cmd = 'X';
-      s3Printf("[SONAR-BRAKE] 🛑 PHANH CỨNG KHẨN CẤP! Vật cản trước mặt: %u mm (<= 20cm)\n", latest_sonar_mm);
+      s3Printf("[SONAR-BRAKE] 🛑 PHANH CỨNG KHẨN CẤP! Vật cản trước mặt: %u mm (<= 30cm)\n", latest_sonar_mm);
     }
+  }
+
+  // Watchdog an toàn: tự động phanh nếu quá CMD_WATCHDOG_MS không nhận lệnh mới từ Server
+  if (current_drive_cmd != 'X' && current_drive_cmd != 'G' && (millis() - last_drive_cmd_ms >= CMD_WATCHDOG_MS)) {
+    brakeMotorsImmediate();
+    current_drive_cmd = 'X';
   }
 
   // Gửi dữ liệu siêu âm 4-byte [0x55, 0xAA, lo, hi] lên Server mỗi 150ms

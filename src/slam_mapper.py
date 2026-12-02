@@ -15,6 +15,9 @@ class SLAMMapper:
         # Mặc định mở full max_range_mm (Không có tường biên đóng khung)
         self.polar_dist_mm = np.full(360, float(self.max_range_mm), dtype=np.float32)
         self.polar_updated_at = np.zeros(360, dtype=np.float64)
+        # Mảng khoảng cách theo hệ tọa độ gắn trên thân xe (không bị lệch bởi Odometry xoay)
+        self.body_polar_dist_mm = np.full(360, float(self.max_range_mm), dtype=np.float32)
+        self.body_polar_updated_at = np.zeros(360, dtype=np.float64)
 
         self.total_packets = 0
         self.last_hw_scan_time = 0.0
@@ -97,21 +100,88 @@ class SLAMMapper:
             "search_target": self.auto_search_target
         }
 
-    def get_front_obstacle_mm(self) -> float:
-        """Trả về khoảng cách vật cản gần nhất phía trước đầu xe (kết hợp HC-SR05 + Lidar ±25 độ)."""
+    def get_front_obstacle_mm(self, half_angle_deg: int = 38, max_age_s: float = 0.45) -> float:
+        """Trả về khoảng cách vật cản gần nhất trong hành lang phía trước đầu xe (HC-SR05 + Lidar thân xe)."""
         now = time.time()
         min_d = float(self.max_range_mm)
-        if (now - self.last_ultrasonic_time) < 2.0 and 15 < self.ultrasonic_mm < min_d:
+        if (now - self.last_ultrasonic_time) < 1.0 and 15 < self.ultrasonic_mm < min_d:
             min_d = float(self.ultrasonic_mm)
-        if (now - self.last_hw_scan_time) < 2.0:
-            front_deg = int(round(self.robot_theta_deg)) % 360
-            for offset in range(-25, 26):
-                b = (front_deg + offset) % 360
-                if (now - self.polar_updated_at[b]) < 1.5:
-                    d = float(self.polar_dist_mm[b])
+        if (now - self.last_hw_scan_time) < 1.5:
+            for offset in range(-half_angle_deg, half_angle_deg + 1):
+                b = offset % 360
+                if (now - self.body_polar_updated_at[b]) < max_age_s:
+                    d = float(self.body_polar_dist_mm[b])
                     if 40 < d < min_d:
-                        min_d = d
+                        # Kiểm tra vật cản có nằm trong hành lang bề rộng xe (~±190mm) hoặc góc trực diện (±22°)
+                        lateral_mm = abs(d * math.sin(math.radians(offset)))
+                        if abs(offset) <= 22 or lateral_mm <= 190.0:
+                            min_d = d
         return min_d
+
+    def get_sector_clearances(self, max_age_s: float = 0.5) -> dict:
+        """Đo khoảng trống an toàn 4 hướng (Trước / Trái / Phải / Sau) theo hệ tọa độ thân xe."""
+        now = time.time()
+
+        def _min_sector(start_deg: int, end_deg: int) -> float:
+            best = float(self.max_range_mm)
+            if (now - self.last_hw_scan_time) >= 1.5:
+                return best
+            for deg in range(start_deg, end_deg + 1):
+                b = deg % 360
+                if (now - self.body_polar_updated_at[b]) < max_age_s:
+                    d = float(self.body_polar_dist_mm[b])
+                    if 40 < d < best:
+                        best = d
+            return best
+
+        return {
+            "front_mm": self.get_front_obstacle_mm(max_age_s=max_age_s),
+            "left_mm": _min_sector(-105, -35),
+            "right_mm": _min_sector(35, 105),
+            "rear_mm": _min_sector(150, 210),
+        }
+
+    def get_ai_state_vector(self, prev_cmd: str = "X", prev_beacon_dist_cm: float = None) -> np.ndarray:
+        """Trả về vector trạng thái chuẩn hóa 45 chiều (36 tia Lidar + Sonar + Beacon + lệnh trước)."""
+        now = time.time()
+        feats = []
+
+        # 0..35: 36 sector Lidar thân xe (mỗi sector 10 độ, 3000mm = 1.0)
+        hw_fresh = (now - self.last_hw_scan_time) < 1.5
+        for i in range(36):
+            center = i * 10
+            min_d = 3000.0
+            if hw_fresh:
+                for offset in range(-5, 5):
+                    b = (center + offset) % 360
+                    if (now - self.body_polar_updated_at[b]) < 1.2:
+                        d = float(self.body_polar_dist_mm[b])
+                        if 40.0 < d < min_d:
+                            min_d = d
+            feats.append(max(0.0, min(1.0, min_d / 3000.0)))
+
+        # 36: Siêu âm HC-SR05 chuẩn hóa (0..3000mm -> 0..1)
+        if (now - self.last_ultrasonic_time) < 1.5 and 15 < self.ultrasonic_mm < 3000:
+            feats.append(max(0.0, min(1.0, float(self.ultrasonic_mm) / 3000.0)))
+        else:
+            feats.append(1.0)
+
+        # 37..40: Trạng thái Trạm Beacon (online, dist_norm, delta_norm, in_zone)
+        b_stat = self.get_beacon_status()
+        online = 1.0 if b_stat["online"] else 0.0
+        dist_norm = min(float(b_stat["dist_cm"]), 1000.0) / 1000.0 if b_stat["online"] else 1.0
+        if b_stat["online"] and prev_beacon_dist_cm is not None and prev_beacon_dist_cm > 0:
+            delta_norm = max(-1.0, min(1.0, (float(b_stat["dist_cm"]) - float(prev_beacon_dist_cm)) / 100.0))
+        else:
+            delta_norm = 0.0
+        in_zone = 1.0 if b_stat["in_zone"] else 0.0
+        feats.extend([online, dist_norm, delta_norm, in_zone])
+
+        # 41..44: One-hot lệnh trước đó (W, A, D, S)
+        prev = (prev_cmd or "X").strip().upper()
+        feats.extend([1.0 if prev == k else 0.0 for k in ("W", "A", "D", "S")])
+
+        return np.array(feats, dtype=np.float32)
 
     def apply_control_command(self, cmd: str):
         self.last_s3_seen_time = time.time()
@@ -168,15 +238,21 @@ class SLAMMapper:
         self.s3_connected = True
 
         for angle_deg, dist_mm in points:
-            world_angle = (angle_deg + self.lidar_mount_offset_deg + self.robot_theta_deg) % 360.0
+            body_angle = (angle_deg + self.lidar_mount_offset_deg) % 360.0
+            body_bucket = int(round(body_angle)) % 360
+            world_angle = (body_angle + self.robot_theta_deg) % 360.0
             bucket = int(round(world_angle)) % 360
 
             if dist_mm <= 40 or dist_mm >= self.max_range_mm:
                 self.polar_dist_mm[bucket] = float(self.max_range_mm)
                 self.polar_updated_at[bucket] = now
+                self.body_polar_dist_mm[body_bucket] = float(self.max_range_mm)
+                self.body_polar_updated_at[body_bucket] = now
             else:
                 self.polar_dist_mm[bucket] = float(dist_mm)
                 self.polar_updated_at[bucket] = now
+                self.body_polar_dist_mm[body_bucket] = float(dist_mm)
+                self.body_polar_updated_at[body_bucket] = now
                 # Làm liền đường biên giữa 2 tia kế cận (±1 độ)
                 b_prev = (bucket - 1) % 360
                 b_next = (bucket + 1) % 360
@@ -188,6 +264,8 @@ class SLAMMapper:
     def reset_map(self):
         self.polar_dist_mm.fill(float(self.max_range_mm))
         self.polar_updated_at.fill(0.0)
+        self.body_polar_dist_mm.fill(float(self.max_range_mm))
+        self.body_polar_updated_at.fill(0.0)
         self.robot_x_mm = 0.0
         self.robot_y_mm = 0.0
         self.robot_theta_deg = 0.0
