@@ -396,38 +396,69 @@ void syncClearToSiblingESP() {
 
 void syncWiFiToSiblingESP(const String& ssid_to_send, const String& pass_to_send) {
   s3Printf("\n[PEER-SYNC] 🔄 Đang tự động truyền Wi-Fi '%s' sang mạch '%s'...\n", ssid_to_send.c_str(), peer_ap_name);
+  WiFi.softAPdisconnect(true);
   WiFi.mode(WIFI_STA);
-  WiFi.disconnect();
-  delay(100);
+  WiFi.disconnect(true, true);
+  WiFi.config(INADDR_NONE, INADDR_NONE, INADDR_NONE); // Xóa sạch IP/DNS tĩnh cũ để nhận DHCP từ 192.168.4.1
+  delay(350);
 
-  WiFi.begin(peer_ap_name, ap_password);
-  int tries = 0;
-  while (WiFi.status() != WL_CONNECTED && tries < 16) {
-    delay(500);
-    s3Printf("*");
-    tries++;
-  }
-  s3Println("");
-
-  if (WiFi.status() == WL_CONNECTED) {
-    HTTPClient http;
-    if (http.begin("http://192.168.4.1/peer_sync")) {
-      http.addHeader("Content-Type", "text/plain");
-      String payload = ssid_to_send + "\n" + pass_to_send;
-      int code = http.POST(payload);
-      if (code == 200) {
-        s3Printf("[PEER-SYNC] ✅ ĐÃ ĐỒNG BỘ WI-FI SANG '%s' THÀNH CÔNG! CẢ 2 MẠCH CÙNG KẾT NỐI!\n", peer_ap_name);
-      } else {
-        s3Printf("[PEER-SYNC] ⚠️ Phản hồi từ '%s': HTTP %d\n", peer_ap_name, code);
+  bool synced_ok = false;
+  for (int attempt = 1; attempt <= 3 && !synced_ok; attempt++) {
+    s3Printf("[PEER-SYNC] Vòng %d/3: Đang dò sóng '%s'...\n", attempt, peer_ap_name);
+    bool peer_found = false;
+    int n = WiFi.scanNetworks();
+    for (int i = 0; i < n; i++) {
+      if (WiFi.SSID(i) == peer_ap_name) {
+        peer_found = true;
+        break;
       }
-      http.end();
     }
-  } else {
-    s3Printf("[PEER-SYNC] ℹ️ Không thấy '%s' phát AP (mạch kia có thể đã kết nối mạng trước).\n", peer_ap_name);
+    WiFi.scanDelete();
+
+    if (!peer_found) {
+      s3Printf("[PEER-SYNC] Chưa thấy '%s' phát AP, đợi 3 giây thử lại...\n", peer_ap_name);
+      delay(3000);
+      continue;
+    }
+
+    WiFi.begin(peer_ap_name, ap_password);
+    int tries = 0;
+    while (WiFi.status() != WL_CONNECTED && tries < 20) {
+      delay(400);
+      s3Printf("*");
+      tries++;
+    }
+    s3Println("");
+
+    if (WiFi.status() == WL_CONNECTED) {
+      delay(400); // Đợi DHCP & bảng định tuyến 192.168.4.1 ổn định hoàn toàn
+      for (int post_try = 1; post_try <= 2 && !synced_ok; post_try++) {
+        WiFiClient peerClient;
+        HTTPClient http;
+        http.setTimeout(4000);
+        if (http.begin(peerClient, "http://192.168.4.1/peer_sync")) {
+          http.addHeader("Content-Type", "text/plain");
+          String payload = ssid_to_send + "\n" + pass_to_send;
+          int code = http.POST(payload);
+          if (code == 200) {
+            s3Printf("[PEER-SYNC] ✅ ĐÃ ĐỒNG BỘ WI-FI '%s' SANG '%s' THÀNH CÔNG! CẢ 2 MẠCH CÙNG KẾT NỐI!\n",
+                     ssid_to_send.c_str(), peer_ap_name);
+            synced_ok = true;
+          } else {
+            s3Printf("[PEER-SYNC] ⚠️ Lần gửi %d tới '%s' trả về HTTP %d\n", post_try, peer_ap_name, code);
+          }
+          http.end();
+        }
+        if (!synced_ok) delay(300);
+      }
+    }
+    WiFi.disconnect(true, false);
+    delay(250);
   }
 
-  WiFi.disconnect();
-  delay(150);
+  if (!synced_ok) {
+    s3Printf("[PEER-SYNC] ℹ️ Không đồng bộ được sang '%s' (mạch kia có thể đang ở mạng khác hoặc chưa bật AP).\n", peer_ap_name);
+  }
 }
 
 void handlePeerSync() {
@@ -442,7 +473,10 @@ void handlePeerSync() {
       s3Printf("\n[PEER-SYNC] 📥 Đã nhận Wi-Fi '%s' từ mạch ESP32-CAM truyền sang!\n", s.c_str());
       saveWiFiToFlash(s, p);
       portalServer.send(200, "text/plain", "OK_SYNCED");
-      delay(300);
+      for (int k = 0; k < 10; k++) {
+        portalServer.handleClient();
+        delay(50);
+      }
       received_from_peer = true;
       portal_saved_new_wifi = true;
       return;
@@ -833,9 +867,10 @@ void readIncomingServerCommands() {
           new_p.trim();
           if (new_s.length() > 0) {
             saveWiFiToFlash(new_s, new_p);
-            s3Println("[WIFI-OTA] Đang chuyển sang mạng Wi-Fi mới vừa nhận từ Server...");
+            s3Println("[WIFI-OTA] Đang đồng bộ sang ESP32-CAM (nếu đang phát AP) và chuyển sang mạng Wi-Fi mới...");
             secureClient.stop();
             ws_connected = false;
+            syncWiFiToSiblingESP(new_s, new_p);
             WiFi.disconnect();
             delay(200);
             connectToWiFi();

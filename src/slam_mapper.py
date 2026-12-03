@@ -3,6 +3,7 @@ import numpy as np
 import math
 import base64
 import time
+from collections import deque
 
 
 class SLAMMapper:
@@ -31,6 +32,7 @@ class SLAMMapper:
         self.lidar_mount_offset_deg = 5.0  # Góc bù hướng lắp YDLidar X2 mặc định khớp đầu xe (theo ảnh đã căn chỉnh)
         self.ultrasonic_mm = 0
         self.last_ultrasonic_time = 0.0
+        self.ultrasonic_history = deque(maxlen=60)
 
         # Trạng thái Trạm Định Vị Kho Di Động (Wi-Fi FTM 802.11mc + BLE Beacon - Bán kính 3m)
         self.beacon_zone_id = 1
@@ -66,6 +68,7 @@ class SLAMMapper:
     def update_ultrasonic(self, dist_mm: int):
         self.ultrasonic_mm = int(dist_mm)
         self.last_ultrasonic_time = time.time()
+        self.ultrasonic_history.append(self.ultrasonic_mm)
 
     def update_beacon(self, zone_id: int, dist_cm: int, rssi_dbm: int, in_zone: bool, src_mode: int):
         was_in_zone = self.beacon_in_zone
@@ -406,6 +409,143 @@ class SLAMMapper:
         cv2.putText(vis_map, pose_text, (10, 44), cv2.FONT_HERSHEY_SIMPLEX, 0.39, (210, 215, 220), 1, cv2.LINE_AA)
 
         ret, buffer = cv2.imencode('.jpg', vis_map, [int(cv2.IMWRITE_JPEG_QUALITY), 85])
+        if not ret:
+            return None
+        return base64.b64encode(buffer).decode('utf-8')
+
+    def get_ultrasonic_map_base64(self):
+        """
+        Vẽ Bản đồ Radar chuyên biệt cho Cảm biến Siêu âm HC-SR05 phía trước mũi xe:
+          - Nửa trên: Quạt Radar ±15° (tầm đo 0..200cm), chia vùng Đỏ (<=20cm Phanh), Vàng (<=50cm Cảnh báo), Xanh (An toàn).
+          - Nửa dưới: Biểu đồ lịch sử khoảng cách thời gian thực (60 mẫu gần nhất) kèm đường ngưỡng phanh 20cm.
+        """
+        now = time.time()
+        W, H = 520, 420
+        canvas = np.full((H, W, 3), (22, 27, 34), dtype=np.uint8)
+
+        us_online = (now - self.last_ultrasonic_time) < 3.0
+        us_valid = us_online and self.ultrasonic_mm > 0
+        dist_cm = self.ultrasonic_mm / 10.0 if us_valid else 0.0
+
+        # ---- 1. KHU VỰC RADAR QUẠT SIÊU ÂM (y: 54..295) ----
+        cx, cy = W // 2, 282
+        max_cm = 200.0
+        max_r = 212  # Bán kính tối đa trên ảnh cho 200cm
+
+        # Tô nền quạt nền ±35° (khung tham chiếu)
+        bg_overlay = canvas.copy()
+        cv2.ellipse(bg_overlay, (cx, cy), (max_r, max_r), 0, -125, -55, (36, 48, 58), -1, cv2.LINE_AA)
+        # Tô vùng nguy hiểm <= 20cm (màu đỏ mờ)
+        r_20 = int((20.0 / max_cm) * max_r)
+        r_50 = int((50.0 / max_cm) * max_r)
+        cv2.ellipse(bg_overlay, (cx, cy), (r_50, r_50), 0, -125, -55, (30, 58, 70), -1, cv2.LINE_AA)
+        cv2.ellipse(bg_overlay, (cx, cy), (r_20, r_20), 0, -125, -55, (35, 35, 95), -1, cv2.LINE_AA)
+        cv2.addWeighted(bg_overlay, 0.55, canvas, 0.45, 0, canvas)
+
+        # Vẽ các vòng cung khoảng cách: 20cm, 50cm, 100cm, 150cm, 200cm
+        for cm_mark, col, thick in [
+            (20,  (60, 60, 255), 2),
+            (50,  (0, 200, 255), 1),
+            (100, (95, 120, 130), 1),
+            (150, (80, 105, 115), 1),
+            (200, (95, 120, 130), 1),
+        ]:
+            r_px = int((cm_mark / max_cm) * max_r)
+            cv2.ellipse(canvas, (cx, cy), (r_px, r_px), 0, -125, -55, col, thick, cv2.LINE_AA)
+            lx = int(cx + r_px * math.cos(math.radians(-55)) + 6)
+            ly = int(cy + r_px * math.sin(math.radians(-55)) + 4)
+            label_txt = f"{cm_mark}cm (PHANH)" if cm_mark == 20 else f"{cm_mark}cm"
+            cv2.putText(canvas, label_txt, (lx, ly), cv2.FONT_HERSHEY_SIMPLEX, 0.36, col, 1, cv2.LINE_AA)
+
+        # Vẽ tia chia góc -30°, -15°, 0°, +15°, +30°
+        for ang_deg in (-30, -15, 0, 15, 30):
+            rad = math.radians(ang_deg - 90.0)
+            tx = int(cx + max_r * math.cos(rad))
+            ty = int(cy + max_r * math.sin(rad))
+            line_col = (90, 130, 145) if abs(ang_deg) == 15 else (55, 70, 80)
+            cv2.line(canvas, (cx, cy), (tx, ty), line_col, 1, cv2.LINE_AA)
+
+        # Vẽ chùm sóng siêu âm thực tế HC-SR05 (±15°) & vạch vật cản
+        if us_valid:
+            clamped_cm = min(max(dist_cm, 2.0), max_cm)
+            d_r = int((clamped_cm / max_cm) * max_r)
+            if dist_cm <= 20.0:
+                beam_col = (40, 40, 255)      # Đỏ đậm - Phanh cứng
+                state_txt = "PHANH KHAN CAP (<=20cm)!"
+            elif dist_cm <= 50.0:
+                beam_col = (0, 210, 255)      # Vàng cam - Cảnh báo gần
+                state_txt = "CANH BAO VAT CAN GAN"
+            else:
+                beam_col = (90, 255, 130)     # Xanh lá - An toàn
+                state_txt = "AN TOAN"
+
+            beam_ov = canvas.copy()
+            cv2.ellipse(beam_ov, (cx, cy), (d_r, d_r), 0, -105, -75, beam_col, -1, cv2.LINE_AA)
+            cv2.addWeighted(beam_ov, 0.40, canvas, 0.60, 0, canvas)
+
+            # Vẽ cung vật cản nổi bật tại khoảng cách đo được
+            cv2.ellipse(canvas, (cx, cy), (d_r, d_r), 0, -106, -74, beam_col, 4, cv2.LINE_AA)
+            # Điểm tâm vật cản + nhãn khoảng cách lớn
+            oy = cy - d_r
+            cv2.circle(canvas, (cx, oy), 5, (255, 255, 255), -1, cv2.LINE_AA)
+            cv2.putText(canvas, f"{dist_cm:.1f} cm", (cx - 34, max(66, oy - 10)),
+                        cv2.FONT_HERSHEY_SIMPLEX, 0.52, beam_col, 2, cv2.LINE_AA)
+        else:
+            beam_col = (120, 130, 145)
+            state_txt = "NGOAI TAM DO (>2m)" if us_online else "CHO TIN HIEU ESP32-S3"
+
+        # Vẽ biểu tượng mũi xe AGV + 2 mắt siêu âm HC-SR05 ở đáy Radar
+        cv2.rectangle(canvas, (cx - 26, cy - 6), (cx + 26, cy + 14), (60, 190, 120), -1)
+        cv2.rectangle(canvas, (cx - 26, cy - 6), (cx + 26, cy + 14), (220, 255, 230), 1)
+        cv2.circle(canvas, (cx - 11, cy - 6), 5, (220, 230, 240), -1, cv2.LINE_AA)
+        cv2.circle(canvas, (cx + 11, cy - 6), 5, (220, 230, 240), -1, cv2.LINE_AA)
+        cv2.putText(canvas, "HC-SR05", (cx - 24, cy + 9), cv2.FONT_HERSHEY_SIMPLEX, 0.34, (15, 25, 20), 1, cv2.LINE_AA)
+
+        # ---- 2. BIỂU ĐỒ LỊCH SỬ KHOẢNG CÁCH THỜI GIAN THỰC (y: 306..410) ----
+        gx1, gy1, gx2, gy2 = 18, 306, W - 18, H - 10
+        cv2.rectangle(canvas, (gx1, gy1), (gx2, gy2), (16, 20, 26), -1)
+        cv2.rectangle(canvas, (gx1, gy1), (gx2, gy2), (60, 75, 90), 1)
+
+        # Đường ngưỡng phanh 20cm trên biểu đồ
+        gh = gy2 - gy1 - 12
+        y_20 = int(gy2 - 6 - (20.0 / max_cm) * gh)
+        for dx in range(gx1 + 4, gx2 - 4, 12):
+            cv2.line(canvas, (dx, y_20), (min(dx + 6, gx2 - 4), y_20), (60, 60, 240), 1)
+        cv2.putText(canvas, "20cm", (gx1 + 4, y_20 - 3), cv2.FONT_HERSHEY_SIMPLEX, 0.32, (80, 90, 255), 1, cv2.LINE_AA)
+        cv2.putText(canvas, "Lich su 60 mau (0-200cm)", (gx2 - 148, gy1 + 13),
+                    cv2.FONT_HERSHEY_SIMPLEX, 0.33, (140, 160, 175), 1, cv2.LINE_AA)
+
+        hist = list(self.ultrasonic_history)
+        if len(hist) >= 2:
+            pts = []
+            n_pts = len(hist)
+            gw = gx2 - gx1 - 10
+            for idx, val_mm in enumerate(hist):
+                val_cm = min(max(val_mm / 10.0, 0.0), max_cm) if val_mm > 0 else max_cm
+                px = int(gx1 + 5 + (idx / max(1, 59)) * gw)
+                py = int(gy2 - 6 - (val_cm / max_cm) * gh)
+                pts.append([px, py])
+            pts_arr = np.array(pts, dtype=np.int32)
+            cv2.polylines(canvas, [pts_arr], False, (0, 220, 255), 2, cv2.LINE_AA)
+            # Chấm đỏ cho các điểm <= 20cm
+            for idx, val_mm in enumerate(hist):
+                if 0 < val_mm <= 200:
+                    cv2.circle(canvas, tuple(pts[idx]), 3, (50, 50, 255), -1, cv2.LINE_AA)
+
+        # ---- 3. THANH HUD TRẠNG THÁI TRÊN CÙNG ----
+        cv2.rectangle(canvas, (0, 0), (W, 50), (15, 19, 25), -1)
+        if us_valid:
+            hud_top = f"HC-SR05 ONLINE | Khoang cach: {dist_cm:.1f} cm ({self.ultrasonic_mm} mm)"
+        elif us_online:
+            hud_top = "HC-SR05 ONLINE | Khong co vat can trong tam 200 cm"
+        else:
+            hud_top = "HC-SR05 OFFLINE | Dang cho du lieu sieu am tu ESP32-S3..."
+
+        cv2.putText(canvas, hud_top, (10, 20), cv2.FONT_HERSHEY_SIMPLEX, 0.44, beam_col, 1, cv2.LINE_AA)
+        cv2.putText(canvas, f"Trang thai: {state_txt} | Nguong phanh: 20.0 cm", (10, 41),
+                    cv2.FONT_HERSHEY_SIMPLEX, 0.40, (210, 215, 220), 1, cv2.LINE_AA)
+
+        ret, buffer = cv2.imencode('.jpg', canvas, [int(cv2.IMWRITE_JPEG_QUALITY), 85])
         if not ret:
             return None
         return base64.b64encode(buffer).decode('utf-8')

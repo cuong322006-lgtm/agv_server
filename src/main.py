@@ -319,134 +319,523 @@ async def ws_push_lidar(websocket: WebSocket):
 
 HTML = """
 <!DOCTYPE html>
-<html>
+<html lang="vi">
     <head>
         <meta charset="utf-8">
-        <title>AGV Web Dashboard - Secure Push Mode</title>
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>AGV Control Center - Dashboard</title>
         <style>
-            body { font-family: 'Segoe UI', sans-serif; display: flex; flex-direction: column; align-items: center; background-color: #1e272e; color: #f5f6fa; margin: 0; padding: 15px; }
-            h1 { margin: 5px 0 8px 0; color: #00d8d6; font-size: 24px; }
-            .badge { background: #05c46b; color: #1e272e; padding: 4px 12px; border-radius: 20px; font-size: 13px; font-weight: bold; margin-bottom: 12px; }
-            .toolbar { display: flex; gap: 10px; align-items: center; background: #2f3640; padding: 10px 18px; border-radius: 10px; margin-bottom: 12px; flex-wrap: wrap; justify-content: center; }
-            .toolbar input { padding: 8px 12px; border-radius: 6px; border: 1px solid #57606f; width: 220px; background: #1e272e; color: white; }
-            .btn { padding: 8px 13px; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; background: #0fbcf9; color: #1e272e; transition: 0.15s; }
-            .btn:hover { background: #4bcffa; }
-            .btn-secondary { background: #a55eea; color: white; }
-            .btn-secondary:hover { background: #b87ff3; }
-            .btn-danger { background: #ff5e57; color: white; }
-            .container { display: flex; gap: 20px; flex-wrap: wrap; justify-content: center; }
-            .box { border: 2px solid #485460; border-radius: 10px; padding: 8px; width: 520px; height: 420px; display: flex; align-items: center; justify-content: center; background-color: #000; color: #ccc; overflow: hidden; position: relative; }
-            img { width: 100%; height: 100%; object-fit: contain; }
-            .controls { display: flex; gap: 10px; align-items: center; margin-top: 15px; background: #2f3640; padding: 12px 25px; border-radius: 10px; flex-wrap: wrap; justify-content: center; }
-            .ctrl-btn { width: 45px; height: 45px; font-size: 16px; font-weight: bold; border-radius: 8px; border: none; background: #ffa801; color: #1e272e; cursor: pointer; }
-            .ctrl-btn:active { transform: scale(0.95); background: #ffd32a; }
+            :root {
+                --bg-main: #0f1419;
+                --bg-sidebar: #161d24;
+                --bg-panel: #1b242e;
+                --bg-card: #151c23;
+                --border: #2c3947;
+                --accent: #00d8d6;
+                --green: #05c46b;
+                --yellow: #ffa801;
+                --red: #ff5e57;
+                --purple: #a55eea;
+                --text: #eef2f6;
+                --muted: #8b9bb0;
+            }
+            * { box-sizing: border-box; }
+            html, body {
+                margin: 0; padding: 0; height: 100%;
+                font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+                background: var(--bg-main); color: var(--text);
+                overflow: hidden;
+            }
+
+            .app-shell {
+                display: flex; height: 100vh; width: 100vw; overflow: hidden;
+            }
+
+            /* ===== 1. SIDEBAR MENU BÊN TRÁI ===== */
+            .sidebar {
+                width: 224px; min-width: 224px;
+                background: var(--bg-sidebar);
+                border-right: 1px solid var(--border);
+                display: flex; flex-direction: column;
+                transition: width 0.2s ease, min-width 0.2s ease;
+                z-index: 30; user-select: none;
+            }
+            .sidebar.collapsed { width: 64px; min-width: 64px; }
+            .sidebar-head {
+                height: 52px; display: flex; align-items: center; justify-content: space-between;
+                padding: 0 14px; border-bottom: 1px solid var(--border);
+            }
+            .brand {
+                display: flex; align-items: center; gap: 9px;
+                font-weight: 800; font-size: 15px; color: var(--accent);
+                white-space: nowrap; overflow: hidden;
+            }
+            .sidebar.collapsed .brand-text { display: none; }
+            .collapse-btn {
+                background: transparent; border: 1px solid var(--border); color: var(--text);
+                width: 32px; height: 32px; border-radius: 7px; cursor: pointer; font-size: 16px;
+                display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+            }
+            .collapse-btn:hover { background: #24303d; border-color: var(--accent); }
+
+            .nav-list {
+                flex: 1; padding: 10px 8px; display: flex; flex-direction: column; gap: 6px;
+                overflow-y: auto;
+            }
+            .nav-item {
+                display: flex; align-items: center; gap: 11px;
+                padding: 11px 12px; border-radius: 9px;
+                border: 1px solid transparent; background: transparent; color: var(--text);
+                cursor: pointer; text-align: left; font-size: 13.5px; font-weight: 600;
+                position: relative; transition: 0.15s; white-space: nowrap;
+            }
+            .nav-item:hover { background: #212c38; border-color: #324152; }
+            .nav-item.active {
+                background: rgba(0, 216, 214, 0.14);
+                border-color: var(--accent); color: var(--accent);
+            }
+            .nav-icon { font-size: 18px; width: 22px; text-align: center; flex-shrink: 0; }
+            .sidebar.collapsed .nav-label { display: none; }
+            .nav-dot {
+                width: 8px; height: 8px; border-radius: 50%;
+                margin-left: auto; display: none; flex-shrink: 0;
+            }
+            .nav-dot.on-green { display: block; background: var(--green); box-shadow: 0 0 8px var(--green); }
+            .nav-dot.on-red { display: block; background: var(--red); box-shadow: 0 0 8px var(--red); }
+            .nav-dot.on-yellow { display: block; background: var(--yellow); box-shadow: 0 0 8px var(--yellow); }
+            .sidebar.collapsed .nav-dot { position: absolute; top: 7px; right: 7px; }
+
+            .sidebar-foot {
+                padding: 10px 12px; border-top: 1px solid var(--border);
+                font-size: 11.5px; color: var(--muted); text-align: center;
+            }
+            .sidebar.collapsed .sidebar-foot { display: none; }
+
+            /* ===== 2. PANEL TRƯỢT CHỨC NĂNG (DRAWER) ===== */
+            .drawer-backdrop {
+                position: fixed; inset: 0; background: rgba(0, 0, 0, 0.35);
+                z-index: 20; display: none;
+            }
+            .drawer-backdrop.open { display: block; }
+            .drawer {
+                position: fixed; top: 52px; left: 224px; bottom: 64px;
+                width: 375px; max-width: calc(100vw - 70px);
+                background: var(--bg-panel); border-right: 1px solid var(--accent);
+                box-shadow: 10px 0 30px rgba(0,0,0,0.55);
+                z-index: 25; display: none; flex-direction: column;
+                transition: left 0.2s ease;
+            }
+            .sidebar.collapsed ~ .drawer { left: 64px; }
+            .drawer.open { display: flex; }
+            .drawer-head {
+                display: flex; align-items: center; justify-content: space-between;
+                padding: 12px 16px; border-bottom: 1px solid var(--border);
+                background: #161e27;
+            }
+            .drawer-title { font-size: 15px; font-weight: 700; color: var(--accent); margin: 0; }
+            .drawer-close {
+                background: #273340; border: none; color: #fff; width: 28px; height: 28px;
+                border-radius: 6px; cursor: pointer; font-weight: bold;
+            }
+            .drawer-close:hover { background: var(--red); }
+            .drawer-body {
+                flex: 1; overflow-y: auto; padding: 14px 16px;
+            }
+            .panel-section { display: none; flex-direction: column; gap: 14px; }
+            .panel-section.active { display: flex; }
+
+            .card-group {
+                background: #141b22; border: 1px solid var(--border);
+                border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 10px;
+            }
+            .card-group-title {
+                font-size: 12.5px; font-weight: 700; color: var(--muted);
+                text-transform: uppercase; letter-spacing: 0.4px;
+            }
+            .btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
+            .input-full {
+                width: 100%; padding: 9px 11px; border-radius: 7px;
+                border: 1px solid #3c4d60; background: #0f1419; color: #fff; font-size: 13px;
+            }
+            .input-full:focus { outline: none; border-color: var(--accent); }
+            .btn {
+                padding: 8px 12px; border: none; border-radius: 7px; cursor: pointer;
+                font-weight: 700; font-size: 13px; background: #0fbcf9; color: #111820;
+                transition: 0.15s;
+            }
+            .btn:hover { filter: brightness(1.1); }
+            .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+            .btn-secondary { background: var(--purple); color: #fff; }
+            .btn-green { background: var(--green); color: #0f1419; }
+            .btn-yellow { background: var(--yellow); color: #0f1419; }
+            .btn-danger { background: var(--red); color: #fff; }
+            .btn-muted { background: #3b4856; color: #fff; }
+            .status-box {
+                font-size: 12.5px; font-weight: 600; padding: 8px 10px;
+                border-radius: 7px; background: #0f1419; border: 1px solid var(--border);
+                color: #ffd32a; min-height: 34px; display: flex; align-items: center;
+            }
+
+            /* ===== 3. KHU VỰC CHÍNH (HEADER + 3 KHUNG + DRIVE DOCK) ===== */
+            .main-area {
+                flex: 1; display: flex; flex-direction: column; min-width: 0; height: 100vh;
+            }
+            .topbar {
+                height: 52px; background: var(--bg-sidebar); border-bottom: 1px solid var(--border);
+                padding: 0 14px; display: flex; align-items: center; justify-content: space-between;
+                gap: 10px; flex-shrink: 0;
+            }
+            .topbar-left { display: flex; align-items: center; gap: 8px; flex-wrap: nowrap; overflow: hidden; }
+            .pill {
+                padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700;
+                white-space: nowrap; display: inline-flex; align-items: center; gap: 5px;
+            }
+            .pill-sec { background: rgba(5, 196, 107, 0.18); color: #0be881; border: 1px solid rgba(5,196,107,0.45); }
+            .pill-beacon { background: #26313d; color: #cbd5e1; border: 1px solid #3c4d60; cursor: pointer; }
+            .pill-ai { background: rgba(165, 94, 234, 0.18); color: #d2a8ff; border: 1px solid rgba(165,94,234,0.45); cursor: pointer; }
+
+            .view-tabs { display: flex; gap: 6px; flex-shrink: 0; }
+            .view-tab {
+                padding: 5px 10px; border-radius: 7px; border: 1px solid var(--border);
+                background: #1c252f; color: var(--muted); font-size: 12px; font-weight: 700;
+                cursor: pointer; transition: 0.15s;
+            }
+            .view-tab:hover { color: #fff; border-color: #52677d; }
+            .view-tab.active { background: var(--accent); color: #0f1419; border-color: var(--accent); }
+
+            /* Lưới 3 màn hình trực tiếp */
+            .viewport {
+                flex: 1; padding: 12px; min-height: 0;
+                display: grid; gap: 12px;
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+                grid-template-rows: 1fr;
+            }
+            .viewport.focus-mode { grid-template-columns: 1fr; }
+            .feed-card {
+                background: var(--bg-card); border: 1px solid var(--border);
+                border-radius: 12px; display: flex; flex-direction: column;
+                min-height: 0; overflow: hidden;
+            }
+            .feed-card.hidden { display: none; }
+            .feed-head {
+                padding: 8px 12px; background: #19222b; border-bottom: 1px solid var(--border);
+                display: flex; align-items: center; justify-content: space-between;
+                font-size: 13px; font-weight: 700; color: var(--text); flex-shrink: 0;
+            }
+            .feed-body {
+                flex: 1; min-height: 0; position: relative; background: #06080b;
+                display: flex; align-items: center; justify-content: center; padding: 4px;
+            }
+            .feed-body img {
+                width: 100%; height: 100%; object-fit: contain; display: block;
+            }
+            .wait-text { color: #7f8fa6; font-size: 13px; text-align: center; padding: 10px; }
+
+            /* ===== 4. THANH ĐIỀU KHIỂN DƯỚI ĐÁY (NHẤN GIỮ W/A/S/D) ===== */
+            .drive-dock {
+                height: 64px; background: var(--bg-sidebar); border-top: 1px solid var(--border);
+                padding: 0 16px; display: flex; align-items: center; justify-content: space-between;
+                gap: 12px; flex-shrink: 0; user-select: none;
+            }
+            .drive-hint { font-size: 12.5px; color: var(--muted); white-space: nowrap; }
+            .drive-keys { display: flex; align-items: center; gap: 8px; }
+            .ctrl-btn {
+                min-width: 48px; height: 42px; padding: 0 14px;
+                font-size: 15px; font-weight: 800; border-radius: 9px;
+                border: 2px solid transparent; background: var(--yellow); color: #111820;
+                cursor: pointer; touch-action: none; user-select: none;
+                transition: transform 0.08s, background 0.08s, box-shadow 0.08s;
+            }
+            .ctrl-btn.holding {
+                transform: scale(0.94); background: #0be881; color: #09120e;
+                border-color: #ffffff; box-shadow: 0 0 14px rgba(11, 232, 129, 0.75);
+            }
+            .ctrl-btn.btn-grab { background: var(--green); color: #0f1419; }
+            .ctrl-btn.btn-stop { background: var(--red); color: #fff; }
+            .drive-status {
+                font-size: 12.5px; font-weight: 700; color: #0be881;
+                max-width: 340px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+            }
+
+            @media (max-width: 1120px) {
+                .viewport { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: 1fr 1fr; }
+                .viewport.focus-mode { grid-template-columns: 1fr; grid-template-rows: 1fr; }
+                .drive-hint { display: none; }
+            }
+            @media (max-width: 760px) {
+                html, body { overflow: auto; }
+                .app-shell { height: auto; min-height: 100vh; }
+                .sidebar { width: 60px; min-width: 60px; }
+                .sidebar .brand-text, .sidebar .nav-label, .sidebar .sidebar-foot { display: none; }
+                .drawer { left: 60px; }
+                .viewport { grid-template-columns: 1fr; grid-template-rows: auto; }
+                .feed-card { height: 320px; }
+                .topbar { flex-wrap: wrap; height: auto; padding: 8px; }
+                .drive-dock { position: sticky; bottom: 0; height: auto; padding: 8px; flex-wrap: wrap; justify-content: center; }
+            }
         </style>
     </head>
     <body>
-        <h1>Bảng Điều Khiển AGV (ESP32-CAM & YDLidar X2)</h1>
-        <div class="badge">🔒 Bảo mật X-AGV-Key Đã Bật | Chế độ: ESP32 Chủ Động Bắn Dữ Liệu (Push Mode)</div>
-        
-        <div class="toolbar">
-            <label><b>Chế độ Camera:</b></label>
-            <input type="text" id="cam-url" value="push" placeholder="push (Mặc định) hoặc 0 (Webcam)" />
-            <button class="btn" onclick="changeCamera()">Đổi Chế Độ</button>
-            
-            <span style="margin-left: 8px;"><b>Chỉnh chiều Video:</b></span>
-            <button class="btn btn-secondary" onclick="transformCam('rotate_90')">↻ Xoay 90°</button>
-            <button class="btn btn-secondary" onclick="transformCam('rotate_180')">⇅ Lật Ngược 180°</button>
-            <button class="btn btn-secondary" onclick="transformCam('flip_h')">⇄ Lật Ngang</button>
-            <button class="btn btn-secondary" onclick="transformCam('flip_v')">⇵ Lật Dọc</button>
-            
-            <span style="margin-left: 8px;"><b>Chỉnh hướng Lidar:</b></span>
-            <button class="btn" style="background:#ffa801; color:#1e272e;" onclick="rotateLidar(-15)">↺ -15°</button>
-            <button class="btn" style="background:#ffa801; color:#1e272e;" onclick="rotateLidar(15)">↻ +15°</button>
-            <button class="btn" style="background:#ffa801; color:#1e272e;" onclick="rotateLidar(90)">↻ +90°</button>
-            <button class="btn btn-danger" style="margin-left: 8px;" onclick="resetMap()">Xóa Bản Đồ SLAM</button>
-        </div>
+        <div class="app-shell">
+            <!-- ===== SIDEBAR MENU BÊN TRÁI ===== -->
+            <aside class="sidebar" id="sidebar">
+                <div class="sidebar-head">
+                    <div class="brand"><span>🤖</span><span class="brand-text">AGV CONTROL</span></div>
+                    <button class="collapse-btn" onclick="toggleSidebar()" title="Thu gọn / Mở rộng menu">☰</button>
+                </div>
+                <nav class="nav-list">
+                    <button class="nav-item" id="nav-cam" onclick="openPanel('cam', '📷 Camera &amp; Lidar')">
+                        <span class="nav-icon">📷</span><span class="nav-label">Camera &amp; Lidar</span>
+                    </button>
+                    <button class="nav-item" id="nav-zone" onclick="openPanel('zone', '📡 Định vị Kho 3m')">
+                        <span class="nav-icon">📡</span><span class="nav-label">Định vị Kho 3m</span>
+                        <span class="nav-dot" id="dot-zone"></span>
+                    </button>
+                    <button class="nav-item" id="nav-ai" onclick="openPanel('ai', '🧠 AI Tự Học Lái')">
+                        <span class="nav-icon">🧠</span><span class="nav-label">AI Tự Học Lái</span>
+                        <span class="nav-dot" id="dot-ai"></span>
+                    </button>
+                    <button class="nav-item" id="nav-dataset" onclick="openPanel('dataset', '📸 Dataset &amp; Update')">
+                        <span class="nav-icon">📸</span><span class="nav-label">Dataset &amp; Code</span>
+                        <span class="nav-dot" id="dot-dataset"></span>
+                    </button>
+                    <button class="nav-item" id="nav-wifi" onclick="openPanel('wifi', '📶 Cài Đặt Wi-Fi 2 ESP')">
+                        <span class="nav-icon">📶</span><span class="nav-label">Cài Đặt Wi-Fi</span>
+                    </button>
+                    <button class="nav-item" id="nav-share" onclick="openPanel('share', '🌐 Chia Sẻ Link Xem')">
+                        <span class="nav-icon">🌐</span><span class="nav-label">Chia Sẻ Link</span>
+                    </button>
+                </nav>
+                <div class="sidebar-foot">Ấn ô chức năng để mở bảng cài đặt</div>
+            </aside>
 
-        <!-- === [MỚI NÂNG CẤP - THANH ĐỔI WIFI TỪ XA CHO CẢ 2 MẠCH ESP32 TRÊN WEB DASHBOARD] === -->
-        <div class="toolbar" style="border: 1px solid #05c46b;">
-            <label><b>📡 Cài đặt Wi-Fi từ xa (Lưu vào Flash 2 ESP32):</b></label>
-            <input type="text" id="remote-ssid" placeholder="Nhập Tên Wi-Fi 2.4GHz mới..." style="width: 190px;" />
-            <input type="text" id="remote-pass" placeholder="Nhập Mật khẩu Wi-Fi..." style="width: 170px;" />
-            <button class="btn" style="background: #05c46b; color: #1e272e;" onclick="pushRemoteWiFi()">Lưu &amp; Đổi Wi-Fi 2 Mạch</button>
-            <button class="btn btn-danger" style="background: #ff3f34; color: white; margin-left: 6px;" onclick="clearRemoteWiFi()">🗑️ Xóa Wi-Fi Đã Lưu (Về Gốc)</button>
-            <span id="wifi-ota-status" style="color: #ffd32a; font-weight: bold; margin-left: 8px;"></span>
-        </div>
+            <!-- ===== PANEL TRƯỢT CHỨC NĂNG ===== -->
+            <div class="drawer-backdrop" id="drawer-backdrop" onclick="closePanel()"></div>
+            <div class="drawer" id="drawer">
+                <div class="drawer-head">
+                    <h3 class="drawer-title" id="drawer-title">Chức năng</h3>
+                    <button class="drawer-close" onclick="closePanel()" title="Đóng (ESC)">✕</button>
+                </div>
+                <div class="drawer-body">
+                    <!-- 1. CAMERA & LIDAR -->
+                    <div class="panel-section" id="panel-cam">
+                        <div class="card-group">
+                            <div class="card-group-title">Nguồn Camera</div>
+                            <input type="text" class="input-full" id="cam-url" value="push" placeholder="push (Mặc định) hoặc 0 (Webcam)" />
+                            <button class="btn" onclick="changeCamera()">Đổi Chế Độ Camera</button>
+                        </div>
+                        <div class="card-group">
+                            <div class="card-group-title">Chỉnh Chiều Video</div>
+                            <div class="btn-row">
+                                <button class="btn btn-secondary" onclick="transformCam('rotate_90')">↻ Xoay 90°</button>
+                                <button class="btn btn-secondary" onclick="transformCam('rotate_180')">⇅ Lật 180°</button>
+                                <button class="btn btn-secondary" onclick="transformCam('flip_h')">⇄ Lật Ngang</button>
+                                <button class="btn btn-secondary" onclick="transformCam('flip_v')">⇵ Lật Dọc</button>
+                            </div>
+                        </div>
+                        <div class="card-group">
+                            <div class="card-group-title">Chỉnh Hướng YDLidar X2 &amp; Bản Đồ</div>
+                            <div class="btn-row">
+                                <button class="btn btn-yellow" onclick="rotateLidar(-15)">↺ -15°</button>
+                                <button class="btn btn-yellow" onclick="rotateLidar(15)">↻ +15°</button>
+                                <button class="btn btn-yellow" onclick="rotateLidar(90)">↻ +90°</button>
+                            </div>
+                            <button class="btn btn-danger" onclick="resetMap()">🗑️ Xóa Bản Đồ SLAM</button>
+                        </div>
+                    </div>
 
-        <!-- === [MỚI NÂNG CẤP - THANH CHIA SẺ LINK CHO MÁY KHÁC XEM (INTERNET TUNNEL & LAN)] === -->
-        <div class="toolbar" style="border: 1px solid #00d8d6; background: #1e272e;">
-            <label style="color: #00d8d6;"><b>🌐 Link cho máy khác / điện thoại xem:</b></label>
-            <input type="text" id="share-tunnel-url" readonly value="Đang lấy link Internet (.trycloudflare.com)..." style="width: 340px; color: #0be881; font-weight: bold; cursor: pointer;" onclick="copyShareLink('share-tunnel-url')" />
-            <button class="btn" style="background: #00d8d6; color: #1e272e;" onclick="copyShareLink('share-tunnel-url')">📋 Copy Link Internet (Mọi mạng)</button>
-            <span style="color: #7f8fa6; margin: 0 4px;">|</span>
-            <input type="text" id="share-lan-url" readonly value="http://127.0.0.1:8000" style="width: 195px; color: #ffd32a; font-weight: bold; cursor: pointer;" onclick="copyShareLink('share-lan-url')" />
-            <button class="btn btn-secondary" onclick="copyShareLink('share-lan-url')">📋 Copy Link LAN (Cùng Wi-Fi)</button>
-            <span id="copy-link-status" style="color: #0be881; font-weight: bold; margin-left: 6px;"></span>
-        </div>
+                    <!-- 2. ĐỊNH VỊ KHO 3M -->
+                    <div class="panel-section" id="panel-zone">
+                        <div class="card-group">
+                            <div class="card-group-title">Trạng Thái Trạm ESP32-S3 (Wi-Fi FTM + BLE)</div>
+                            <div id="beacon-live-badge" style="padding: 8px 10px; border-radius: 8px; background: #32404e; color: #fff; font-weight: 700; font-size: 13px; text-align: center;">Chưa thấy Trạm AGV_BEACON_Z1</div>
+                        </div>
+                        <div class="card-group">
+                            <div class="card-group-title">Tìm Thùng Hàng Trong Bán Kính 3m</div>
+                            <input type="text" class="input-full" id="zone-target-input" placeholder="Tên thùng / Mã QR (để trống = bất kỳ)" />
+                            <div class="btn-row">
+                                <button class="btn btn-green" style="flex:1;" onclick="startZoneSearch()">🎯 Tự Tìm Vùng 3m</button>
+                                <button class="btn btn-danger" onclick="stopZoneSearch()">⏹ Dừng</button>
+                            </div>
+                            <div class="status-box" id="zone-search-status">Chưa kích hoạt (Chờ lệnh tìm hàng)</div>
+                        </div>
+                    </div>
 
-        <!-- === [MỚI NÂNG CẤP - THANH THU THẬP DATASET YOLOV8 & ĐÓNG GÓI UPDATE CODE] === -->
-        <div class="toolbar" style="border: 1px solid #ffa801; background: #262c36;">
-            <label style="color: #ffd32a;"><b>📸 Thu thập Dataset YOLOv8 (Ảnh gốc sạch):</b></label>
-            <button class="btn" style="background: #ffd32a; color: #1e272e;" onclick="captureOneDataset()">📸 Chụp 1 Ảnh Mẫu</button>
-            <button id="btn-auto-cap" class="btn" style="background: #ff9f1a; color: #1e272e;" onclick="toggleAutoDataset()">⚡ Tự Động Chụp 150 Ảnh (0.5s/tấm)</button>
-            <span id="dataset-status" style="color: #0be881; font-weight: bold; margin-left: 6px;">Kho ảnh: Đang kiểm tra...</span>
-            <span style="margin-left: 12px; color: #7f8fa6;">|</span>
-            <button class="btn" style="background: #00d8d6; color: #1e272e; margin-left: 6px;" onclick="window.location.href='/api/download_update'">📦 Tải Gói Update Code (.zip)</button>
-        </div>
+                    <!-- 3. AI TỰ HỌC ĐIỀU HƯỚNG -->
+                    <div class="panel-section" id="panel-ai">
+                        <div class="card-group">
+                            <div class="card-group-title">Imitation Learning (Học Lái Từ Người)</div>
+                            <div class="status-box" id="nav-ai-stats" style="color: #0be881;">Mẫu: 0 | Model: Chưa có</div>
+                            <button id="btn-nav-rec" class="btn btn-yellow" onclick="toggleNavRecord()">🔴 Ghi Dữ Liệu Lái Mẫu</button>
+                            <button id="btn-nav-train" class="btn btn-secondary" onclick="trainNavAI()">🎓 Train AI (60 epochs)</button>
+                            <div class="btn-row">
+                                <button id="btn-nav-auto" class="btn btn-green" style="flex:1;" onclick="startNavAutopilot()">🤖 Chạy AI Tự Học</button>
+                                <button class="btn btn-danger" onclick="stopNavAutopilot()">⏹ Dừng AI</button>
+                            </div>
+                            <button class="btn btn-muted" onclick="clearNavDataset()">🗑️ Xóa Dữ Liệu Mẫu</button>
+                            <div class="status-box" id="nav-ai-status">Sẵn sàng ghi dữ liệu lái mẫu</div>
+                        </div>
+                    </div>
 
-        <!-- === [MỚI NÂNG CẤP - ĐỊNH VỊ KHO DI ĐỘNG 3M (WI-FI FTM + BLE) & TỰ TÌM THÙNG HÀNG] === -->
-        <div class="toolbar" style="border: 1px solid #0be881; background: #1b262c;">
-            <label style="color: #0be881;"><b>📡 Định vị Kho 3m (ESP32-S3 FTM+BLE):</b></label>
-            <span id="beacon-live-badge" style="padding: 4px 10px; border-radius: 12px; background: #485460; color: #fff; font-weight: bold; font-size: 13px;">Chưa thấy Trạm AGV_BEACON_Z1</span>
-            <input type="text" id="zone-target-input" placeholder="Tên thùng / Mã QR (để trống = bất kỳ)" style="width: 230px;" />
-            <button class="btn" style="background: #0be881; color: #1e272e;" onclick="startZoneSearch()">🎯 Tự Tìm Trong Vùng 3m</button>
-            <button class="btn btn-danger" onclick="stopZoneSearch()">⏹ Dừng Tự Động</button>
-            <span id="zone-search-status" style="color: #ffd32a; font-weight: bold; margin-left: 6px;"></span>
-        </div>
+                    <!-- 4. DATASET YOLOV8 & UPDATE CODE -->
+                    <div class="panel-section" id="panel-dataset">
+                        <div class="card-group">
+                            <div class="card-group-title">Thu Thập Dataset YOLOv8 (Ảnh Gốc Sạch)</div>
+                            <button class="btn btn-yellow" onclick="captureOneDataset()">📸 Chụp 1 Ảnh Mẫu</button>
+                            <button id="btn-auto-cap" class="btn" style="background: #ff9f1a; color: #111820;" onclick="toggleAutoDataset()">⚡ Tự Động Chụp 150 Ảnh (0.5s/tấm)</button>
+                            <div class="status-box" id="dataset-status" style="color: #0be881;">Kho ảnh: Đang kiểm tra...</div>
+                        </div>
+                        <div class="card-group">
+                            <div class="card-group-title">Đóng Gói Mã Nguồn</div>
+                            <button class="btn" onclick="window.location.href='/api/download_update'">📦 Tải Gói Update Code (.zip)</button>
+                        </div>
+                    </div>
 
-        <!-- === [MỚI NÂNG CẤP - IMITATION LEARNING (GHI DỮ LIỆU LÁI MẪU -> TRAIN AI -> TỰ LÁI)] === -->
-        <div class="toolbar" style="border: 1px solid #a55eea; background: #221f30;">
-            <label style="color: #d2a8ff;"><b>🧠 AI Tự Học Điều Hướng (Imitation Learning):</b></label>
-            <button id="btn-nav-rec" class="btn" style="background: #ff5e57; color: white;" onclick="toggleNavRecord()">🔴 Ghi Dữ Liệu Lái Mẫu</button>
-            <button id="btn-nav-train" class="btn btn-secondary" onclick="trainNavAI()">🎓 Train AI (60 epochs)</button>
-            <button id="btn-nav-auto" class="btn" style="background: #05c46b; color: #1e272e;" onclick="startNavAutopilot()">🤖 Chạy AI Tự Học</button>
-            <button class="btn btn-danger" onclick="stopNavAutopilot()">⏹ Dừng AI</button>
-            <button class="btn" style="background: #485460; color: white;" onclick="clearNavDataset()">🗑️ Xóa Mẫu</button>
-            <span id="nav-ai-stats" style="color: #0be881; font-weight: bold; margin-left: 6px;">Mẫu: 0 | Model: Chưa có</span>
-            <span id="nav-ai-status" style="color: #ffd32a; font-weight: bold; margin-left: 8px;"></span>
-        </div>
+                    <!-- 5. CÀI ĐẶT WI-FI TỪ XA -->
+                    <div class="panel-section" id="panel-wifi">
+                        <div class="card-group">
+                            <div class="card-group-title">Đổi Wi-Fi Từ Xa (Lưu Flash 2 ESP32)</div>
+                            <input type="text" class="input-full" id="remote-ssid" placeholder="Nhập Tên Wi-Fi 2.4GHz mới..." />
+                            <input type="text" class="input-full" id="remote-pass" placeholder="Nhập Mật khẩu Wi-Fi..." />
+                            <button class="btn btn-green" onclick="pushRemoteWiFi()">💾 Lưu &amp; Đổi Wi-Fi 2 Mạch</button>
+                            <button class="btn btn-danger" onclick="clearRemoteWiFi()">🗑️ Xóa Wi-Fi Đã Lưu (Về Gốc)</button>
+                            <div class="status-box" id="wifi-ota-status">Nhập Wi-Fi mới để đồng bộ OTA xuống 2 mạch</div>
+                        </div>
+                    </div>
 
-        <div class="container">
-            <div>
-                <h3 style="text-align: center; margin: 5px;">Camera Stream (YOLOv8 + QR)</h3>
-                <div class="box" id="camera-box">
-                    <img id="camera-feed" src="" alt="Camera Feed" style="display:none;" />
-                    <canvas id="ai-overlay" style="position:absolute; top:0; left:0; width:100%; height:100%; pointer-events:none;"></canvas>
-                    <span id="cam-wait-text">Đang khởi tạo luồng video...</span>
+                    <!-- 6. CHIA SẺ LINK -->
+                    <div class="panel-section" id="panel-share">
+                        <div class="card-group">
+                            <div class="card-group-title">Link Internet (Cloudflare — Mọi Mạng)</div>
+                            <input type="text" class="input-full" id="share-tunnel-url" readonly value="Đang lấy link Internet..." style="color:#0be881; font-weight:bold;" onclick="copyShareLink('share-tunnel-url')" />
+                            <button class="btn" onclick="copyShareLink('share-tunnel-url')">📋 Copy Link Internet</button>
+                        </div>
+                        <div class="card-group">
+                            <div class="card-group-title">Link LAN Nội Bộ (Cùng Wi-Fi)</div>
+                            <input type="text" class="input-full" id="share-lan-url" readonly value="http://127.0.0.1:8000" style="color:#ffd32a; font-weight:bold;" onclick="copyShareLink('share-lan-url')" />
+                            <button class="btn btn-secondary" onclick="copyShareLink('share-lan-url')">📋 Copy Link LAN</button>
+                        </div>
+                        <div class="status-box" id="copy-link-status" style="color:#0be881;">Bấm Copy để gửi cho điện thoại / máy khác</div>
+                    </div>
                 </div>
             </div>
-            <div>
-                <h3 style="text-align: center; margin: 5px;">Bản Đồ SLAM (YDLidar X2)</h3>
-                <div class="box" id="map-box">
-                    <img id="map-feed" src="" alt="SLAM Map" style="display:none;" />
-                    <span id="map-wait-text">Đang khởi tạo bản đồ...</span>
-                </div>
+
+            <!-- ===== KHU VỰC CHÍNH BÊN PHẢI ===== -->
+            <div class="main-area">
+                <header class="topbar">
+                    <div class="topbar-left">
+                        <span class="pill pill-sec">🔒 X-AGV-Key</span>
+                        <span class="pill pill-beacon" id="hdr-beacon-pill" onclick="openPanel('zone', '📡 Định vị Kho 3m')">📡 Kho 3m: Chưa thấy</span>
+                        <span class="pill pill-ai" id="hdr-ai-pill" onclick="openPanel('ai', '🧠 AI Tự Học Lái')">🧠 AI: Sẵn sàng</span>
+                    </div>
+                    <div class="view-tabs">
+                        <button class="view-tab active" id="tab-all" onclick="setViewMode('all')">⊞ Xem cả 3</button>
+                        <button class="view-tab" id="tab-cam" onclick="setViewMode('cam')">📷 Camera</button>
+                        <button class="view-tab" id="tab-slam" onclick="setViewMode('slam')">🗺️ SLAM</button>
+                        <button class="view-tab" id="tab-sonar" onclick="setViewMode('sonar')">📡 Siêu âm</button>
+                    </div>
+                </header>
+
+                <main class="viewport" id="viewport">
+                    <section class="feed-card" id="card-cam">
+                        <div class="feed-head"><span>📷 Camera Stream (YOLOv8 + QR)</span></div>
+                        <div class="feed-body" id="camera-box">
+                            <img id="camera-feed" src="" alt="Camera Feed" style="display:none;" />
+                            <canvas id="ai-overlay" style="position:absolute; top:0; left:0; width:100%; height:100%; pointer-events:none;"></canvas>
+                            <span class="wait-text" id="cam-wait-text">Đang khởi tạo luồng video...</span>
+                        </div>
+                    </section>
+
+                    <section class="feed-card" id="card-slam">
+                        <div class="feed-head"><span>🗺️ Bản Đồ SLAM (YDLidar X2)</span></div>
+                        <div class="feed-body" id="map-box">
+                            <img id="map-feed" src="" alt="SLAM Map" style="display:none;" />
+                            <span class="wait-text" id="map-wait-text">Đang khởi tạo bản đồ...</span>
+                        </div>
+                    </section>
+
+                    <section class="feed-card" id="card-sonar">
+                        <div class="feed-head"><span>📡 Bản Đồ Siêu Âm (HC-SR05 — Phanh 20cm)</span></div>
+                        <div class="feed-body" id="sonar-box">
+                            <img id="sonar-feed" src="" alt="Ultrasonic Map" style="display:none;" />
+                            <span class="wait-text" id="sonar-wait-text">Đang khởi tạo bản đồ siêu âm...</span>
+                        </div>
+                    </section>
+                </main>
+
+                <footer class="drive-dock">
+                    <div class="drive-hint">🎮 <b>Nhấn GIỮ W/A/S/D để chạy — THẢ TAY là dừng</b></div>
+                    <div class="drive-keys">
+                        <button class="ctrl-btn" id="btn-W" data-hold-cmd="W">W ▲</button>
+                        <button class="ctrl-btn" id="btn-A" data-hold-cmd="A">A ◀</button>
+                        <button class="ctrl-btn" id="btn-S" data-hold-cmd="S">S ▼</button>
+                        <button class="ctrl-btn" id="btn-D" data-hold-cmd="D">D ▶</button>
+                        <button class="ctrl-btn btn-grab" onclick="sendCmd('G')">Gắp (G)</button>
+                        <button class="ctrl-btn btn-stop" onclick="forceStopAGV()">Dừng (X)</button>
+                    </div>
+                    <div class="drive-status" id="cmd-status">Sẵn sàng điều khiển</div>
+                </footer>
             </div>
         </div>
 
-        <div class="controls">
-            <span><b>Điều khiển ESP32-S3 (hoặc nhấn phím W/A/S/D/G/X):</b></span>
-            <button class="ctrl-btn" onclick="sendCmd('W')">W</button>
-            <button class="ctrl-btn" onclick="sendCmd('A')">A</button>
-            <button class="ctrl-btn" onclick="sendCmd('S')">S</button>
-            <button class="ctrl-btn" onclick="sendCmd('D')">D</button>
-            <button class="ctrl-btn" style="width:auto; padding:0 12px; background:#05c46b;" onclick="sendCmd('G')">Gắp (G)</button>
-            <button class="ctrl-btn" style="width:auto; padding:0 12px; background:#ff3f34; color:white;" onclick="sendCmd('X')">Dừng (X)</button>
-            <span id="cmd-status" style="margin-left:10px; color:#0be881;"></span>
-        </div>
-        
         <script>
+            // ===== MENU SIDEBAR, DRAWER & CHẾ ĐỘ XEM =====
+            var currentPanelId = null;
+
+            function toggleSidebar() {
+                document.getElementById('sidebar').classList.toggle('collapsed');
+            }
+
+            function openPanel(id, title) {
+                var drawer = document.getElementById('drawer');
+                var backdrop = document.getElementById('drawer-backdrop');
+                if (currentPanelId === id && drawer.classList.contains('open')) {
+                    closePanel();
+                    return;
+                }
+                currentPanelId = id;
+                document.getElementById('drawer-title').innerHTML = title;
+                document.querySelectorAll('.panel-section').forEach(function(el) { el.classList.remove('active'); });
+                document.querySelectorAll('.nav-item').forEach(function(el) { el.classList.remove('active'); });
+                var sec = document.getElementById('panel-' + id);
+                var nav = document.getElementById('nav-' + id);
+                if (sec) sec.classList.add('active');
+                if (nav) nav.classList.add('active');
+                drawer.classList.add('open');
+                backdrop.classList.add('open');
+            }
+
+            function closePanel() {
+                document.getElementById('drawer').classList.remove('open');
+                document.getElementById('drawer-backdrop').classList.remove('open');
+                document.querySelectorAll('.nav-item').forEach(function(el) { el.classList.remove('active'); });
+                currentPanelId = null;
+            }
+
+            function setViewMode(mode) {
+                var vp = document.getElementById('viewport');
+                var cards = {
+                    cam: document.getElementById('card-cam'),
+                    slam: document.getElementById('card-slam'),
+                    sonar: document.getElementById('card-sonar')
+                };
+                document.querySelectorAll('.view-tab').forEach(function(t) { t.classList.remove('active'); });
+                var tab = document.getElementById('tab-' + mode);
+                if (tab) tab.classList.add('active');
+
+                if (mode === 'all') {
+                    vp.classList.remove('focus-mode');
+                    Object.keys(cards).forEach(function(k) { cards[k].classList.remove('hidden'); });
+                } else {
+                    vp.classList.add('focus-mode');
+                    Object.keys(cards).forEach(function(k) {
+                        if (k === mode) cards[k].classList.remove('hidden');
+                        else cards[k].classList.add('hidden');
+                    });
+                }
+            }
+
+            // ===== WEBSOCKET NHẬN DỮ LIỆU REALTIME =====
             var wsProtocol = (location.protocol === "https:") ? "wss://" : "ws://";
             var ws = new WebSocket(wsProtocol + location.host + "/ws");
             var camImg = document.getElementById('camera-feed');
@@ -455,7 +844,9 @@ HTML = """
             var camWaitText = document.getElementById('cam-wait-text');
             var mapImg = document.getElementById('map-feed');
             var mapWaitText = document.getElementById('map-wait-text');
-            
+            var sonarImg = document.getElementById('sonar-feed');
+            var sonarWaitText = document.getElementById('sonar-wait-text');
+
             function drawOverlay(meta) {
                 if (!meta) return;
                 var w = meta.w || 320;
@@ -464,14 +855,12 @@ HTML = """
                 if (aiCanvas.height !== h) aiCanvas.height = h;
                 aiCtx.clearRect(0, 0, w, h);
 
-                // Vẽ thông số FPS & AI bằng GPU
                 aiCtx.fillStyle = "rgba(0, 0, 0, 0.45)";
                 aiCtx.fillRect(4, 4, 175, 22);
                 aiCtx.font = "bold 12px Segoe UI, sans-serif";
                 aiCtx.fillStyle = "#0be881";
                 aiCtx.fillText("FPS: " + meta.fps + " | AI: " + meta.ai_fps, 10, 19);
 
-                // Vẽ khung nhận diện YOLOv8
                 if (meta.boxes && meta.boxes.length > 0) {
                     aiCtx.strokeStyle = "#00d8d6";
                     aiCtx.lineWidth = 2;
@@ -496,92 +885,88 @@ HTML = """
                     camWaitText.style.display = "none";
                     camImg.src = "data:image/jpeg;base64," + msg.camera;
                 }
-                if (msg.meta) {
-                    drawOverlay(msg.meta);
-                }
+                if (msg.meta) { drawOverlay(msg.meta); }
                 if (msg.map) {
                     mapImg.style.display = "block";
                     mapWaitText.style.display = "none";
                     mapImg.src = "data:image/jpeg;base64," + msg.map;
                 }
-                if (msg.dataset) {
-                    updateDatasetUI(msg.dataset);
+                if (msg.sonar_map) {
+                    sonarImg.style.display = "block";
+                    sonarWaitText.style.display = "none";
+                    sonarImg.src = "data:image/jpeg;base64," + msg.sonar_map;
                 }
-                if (msg.beacon) {
-                    updateBeaconUI(msg.beacon);
-                }
-                if (msg.nav_ai) {
-                    updateNavAIUI(msg.nav_ai);
-                }
+                if (msg.dataset) { updateDatasetUI(msg.dataset); }
+                if (msg.beacon) { updateBeaconUI(msg.beacon); }
+                if (msg.nav_ai) { updateNavAIUI(msg.nav_ai); }
             };
 
+            // ===== API CAMERA & LIDAR =====
             async function changeCamera() {
                 var src = document.getElementById('cam-url').value;
                 await fetch('/api/camera', {
-                    method: 'POST',
-                    headers: {'Content-Type': 'application/json'},
+                    method: 'POST', headers: {'Content-Type': 'application/json'},
                     body: JSON.stringify({source: src})
                 });
             }
-
             async function transformCam(action) {
                 await fetch('/api/camera/transform', {
-                    method: 'POST',
-                    headers: {'Content-Type': 'application/json'},
+                    method: 'POST', headers: {'Content-Type': 'application/json'},
                     body: JSON.stringify({action: action})
                 });
             }
+            async function resetMap() { await fetch('/api/reset_map', {method: 'POST'}); }
+            async function rotateLidar(deg) { await fetch('/api/lidar/rotate?deg=' + deg, {method: 'POST'}); }
 
-            async function resetMap() {
-                await fetch('/api/reset_map', {method: 'POST'});
-            }
-
-            async function rotateLidar(deg) {
-                await fetch('/api/lidar/rotate?deg=' + deg, {method: 'POST'});
-            }
-
+            // ===== API ĐỊNH VỊ KHO 3M =====
             function updateBeaconUI(b) {
                 if (!b) return;
                 var badge = document.getElementById('beacon-live-badge');
                 var st = document.getElementById('zone-search-status');
+                var hdr = document.getElementById('hdr-beacon-pill');
+                var dot = document.getElementById('dot-zone');
+                dot.className = 'nav-dot';
+
                 if (b.online) {
                     if (b.in_zone) {
-                        badge.style.background = "#05c46b";
-                        badge.style.color = "#1e272e";
+                        badge.style.background = "#05c46b"; badge.style.color = "#111820";
                         badge.innerText = "✅ TRONG VÙNG 3M | Z" + b.zone_id + ": " + b.dist_m.toFixed(2) + "m [" + b.mode + "]";
+                        hdr.style.background = "rgba(5,196,107,0.22)"; hdr.style.color = "#0be881"; hdr.style.borderColor = "#05c46b";
+                        hdr.innerText = "📡 Kho Z" + b.zone_id + ": " + b.dist_m.toFixed(2) + "m (TRONG 3m)";
+                        dot.classList.add('on-green');
                     } else {
-                        badge.style.background = "#ffa801";
-                        badge.style.color = "#1e272e";
+                        badge.style.background = "#ffa801"; badge.style.color = "#111820";
                         badge.innerText = "📡 NGOÀI VÙNG 3M | Z" + b.zone_id + ": " + b.dist_m.toFixed(2) + "m [" + b.mode + "]";
+                        hdr.style.background = "rgba(255,168,1,0.22)"; hdr.style.color = "#ffd32a"; hdr.style.borderColor = "#ffa801";
+                        hdr.innerText = "📡 Kho Z" + b.zone_id + ": " + b.dist_m.toFixed(2) + "m (Ngoài 3m)";
+                        dot.classList.add('on-yellow');
                     }
                 } else {
-                    badge.style.background = "#485460";
-                    badge.style.color = "#ffffff";
+                    badge.style.background = "#32404e"; badge.style.color = "#ffffff";
                     badge.innerText = "Chưa thấy Trạm AGV_BEACON_Z1";
+                    hdr.style.background = "#26313d"; hdr.style.color = "#cbd5e1"; hdr.style.borderColor = "#3c4d60";
+                    hdr.innerText = "📡 Kho 3m: Chưa thấy";
                 }
-                if (b.search_msg) {
-                    st.innerText = b.search_msg;
-                }
+                if (b.active) { dot.className = 'nav-dot on-green'; }
+                if (b.search_msg) { st.innerText = b.search_msg; }
             }
 
             async function startZoneSearch() {
                 var target = document.getElementById('zone-target-input').value.trim();
                 var res = await fetch('/api/zone_search/start', {
-                    method: 'POST',
-                    headers: {'Content-Type': 'application/json'},
+                    method: 'POST', headers: {'Content-Type': 'application/json'},
                     body: JSON.stringify({target: target})
                 });
                 var data = await res.json();
                 document.getElementById('zone-search-status').innerText = data.message;
             }
-
             async function stopZoneSearch() {
                 var res = await fetch('/api/zone_search/stop', {method: 'POST'});
                 var data = await res.json();
                 document.getElementById('zone-search-status').innerText = data.message;
             }
 
-            // === [MỚI NÂNG CẤP - HÀM UI CHO IMITATION LEARNING] ===
+            // ===== API AI TỰ HỌC (IMITATION LEARNING) =====
             function updateNavAIUI(n) {
                 if (!n) return;
                 var btnRec = document.getElementById('btn-nav-rec');
@@ -589,157 +974,128 @@ HTML = """
                 var btnAuto = document.getElementById('btn-nav-auto');
                 var statsEl = document.getElementById('nav-ai-stats');
                 var stEl = document.getElementById('nav-ai-status');
+                var hdr = document.getElementById('hdr-ai-pill');
+                var dot = document.getElementById('dot-ai');
+                dot.className = 'nav-dot';
 
                 if (n.recording) {
-                    btnRec.style.background = "#ff3f34";
+                    btnRec.style.background = "#ff3f34"; btnRec.style.color = "#fff";
                     btnRec.innerText = "⏹ Dừng Ghi Mẫu (" + n.total_samples + ")";
+                    hdr.innerText = "🔴 AI: Đang ghi (" + n.total_samples + ")";
+                    dot.classList.add('on-red');
                 } else {
-                    btnRec.style.background = "#ffa801";
-                    btnRec.style.color = "#1e272e";
+                    btnRec.style.background = "#ffa801"; btnRec.style.color = "#111820";
                     btnRec.innerText = "🔴 Ghi Dữ Liệu Lái Mẫu";
                 }
 
                 if (n.training_in_progress) {
                     btnTrain.disabled = true;
                     btnTrain.innerText = "⏳ Đang Train (" + n.train_epoch + "/" + n.train_total_epochs + ")";
+                    hdr.innerText = "⏳ AI: Train " + n.train_epoch + "/" + n.train_total_epochs;
+                    dot.classList.add('on-yellow');
                 } else {
                     btnTrain.disabled = false;
                     btnTrain.innerText = "🎓 Train AI (60 epochs)";
                 }
 
                 if (n.autopilot_active) {
-                    btnAuto.style.background = "#0be881";
-                    btnAuto.innerText = "🤖 Đang Tự Lái...";
+                    btnAuto.style.background = "#0be881"; btnAuto.innerText = "🤖 Đang Tự Lái...";
+                    hdr.innerText = "🤖 AI: Đang Tự Lái";
+                    dot.classList.add('on-green');
                 } else {
-                    btnAuto.style.background = "#05c46b";
-                    btnAuto.innerText = "🤖 Chạy AI Tự Học";
+                    btnAuto.style.background = "#05c46b"; btnAuto.innerText = "🤖 Chạy AI Tự Học";
+                    if (!n.recording && !n.training_in_progress) {
+                        hdr.innerText = "🧠 AI: " + (n.model_loaded ? ("Sẵn sàng (" + n.total_samples + " mẫu)") : "Chưa Train");
+                    }
                 }
 
                 var modelTxt = n.model_loaded ? ("Đã nạp (Val " + (n.val_acc * 100).toFixed(1) + "%)") : "Chưa có";
                 statsEl.innerText = "Mẫu: " + n.total_samples + " | Model: " + modelTxt;
-                if (n.status_message) {
-                    stEl.innerText = n.status_message;
-                }
+                if (n.status_message) { stEl.innerText = n.status_message; }
             }
 
             async function toggleNavRecord() {
                 var res = await fetch('/api/nav_ai/record/toggle', {method: 'POST'});
-                var data = await res.json();
-                updateNavAIUI(data);
+                updateNavAIUI(await res.json());
             }
-
             async function trainNavAI() {
                 var res = await fetch('/api/nav_ai/train', {method: 'POST'});
-                var data = await res.json();
-                document.getElementById('nav-ai-status').innerText = data.message;
+                document.getElementById('nav-ai-status').innerText = (await res.json()).message;
             }
-
             async function startNavAutopilot() {
                 var res = await fetch('/api/nav_ai/autopilot/start', {method: 'POST'});
-                var data = await res.json();
-                document.getElementById('nav-ai-status').innerText = data.message;
+                document.getElementById('nav-ai-status').innerText = (await res.json()).message;
             }
-
             async function stopNavAutopilot() {
                 var res = await fetch('/api/nav_ai/autopilot/stop', {method: 'POST'});
-                var data = await res.json();
-                document.getElementById('nav-ai-status').innerText = data.message;
+                document.getElementById('nav-ai-status').innerText = (await res.json()).message;
             }
-
             async function clearNavDataset() {
                 if (!confirm("Bạn có chắc muốn xóa toàn bộ dữ liệu lái mẫu đã ghi?")) return;
                 var res = await fetch('/api/nav_ai/dataset/clear', {method: 'POST'});
-                var data = await res.json();
-                updateNavAIUI(data);
+                updateNavAIUI(await res.json());
             }
-
             fetch('/api/nav_ai/status').then(r => r.json()).then(d => updateNavAIUI(d)).catch(() => {});
 
-            async function sendCmd(cmd) {
-                var res = await fetch('/api/control', {
-                    method: 'POST',
-                    headers: {'Content-Type': 'application/json'},
-                    body: JSON.stringify({command: cmd})
-                });
-                var data = await res.json();
-                document.getElementById('cmd-status').innerText = data.status;
-            }
-
-            // === [MỚI NÂNG CẤP - HÀM BẮN CẤU HÌNH WIFI MỚI XUỐNG CẢ 2 MẠCH ESP32] ===
+            // ===== API WI-FI TỪ XA =====
             async function pushRemoteWiFi() {
                 var ssid = document.getElementById('remote-ssid').value.trim();
                 var pass = document.getElementById('remote-pass').value.trim();
-                if (!ssid) {
-                    alert("Vui lòng nhập Tên Wi-Fi 2.4GHz!");
-                    return;
-                }
+                if (!ssid) { alert("Vui lòng nhập Tên Wi-Fi 2.4GHz!"); return; }
                 var res = await fetch('/api/wifi_config', {
-                    method: 'POST',
-                    headers: {'Content-Type': 'application/json'},
+                    method: 'POST', headers: {'Content-Type': 'application/json'},
                     body: JSON.stringify({ssid: ssid, password: pass})
                 });
-                var data = await res.json();
-                document.getElementById('wifi-ota-status').innerText = data.status;
+                document.getElementById('wifi-ota-status').innerText = (await res.json()).status;
             }
-
             async function clearRemoteWiFi() {
-                if (!confirm("Bạn có chắc muốn XÓA Wi-Fi đã lưu trong Flash của cả 2 ESP để quay về Wi-Fi mặc định (cuong / TP-Link_2726)?")) return;
+                if (!confirm("Bạn có chắc muốn XÓA Wi-Fi đã lưu trong Flash của cả 2 ESP để quay về Wi-Fi mặc định?")) return;
                 var res = await fetch('/api/wifi_config', {
-                    method: 'POST',
-                    headers: {'Content-Type': 'application/json'},
+                    method: 'POST', headers: {'Content-Type': 'application/json'},
                     body: JSON.stringify({ssid: "CLEAR", password: ""})
                 });
-                var data = await res.json();
-                document.getElementById('wifi-ota-status').innerText = data.status;
+                document.getElementById('wifi-ota-status').innerText = (await res.json()).status;
             }
 
-            // === [MỚI NÂNG CẤP - HÀM CHỤP DATASET ẢNH SẠCH CHO YOLOV8] ===
+            // ===== API DATASET YOLOV8 =====
             function updateDatasetUI(ds) {
                 if (!ds) return;
                 var statusEl = document.getElementById('dataset-status');
                 var btnAuto = document.getElementById('btn-auto-cap');
+                var dot = document.getElementById('dot-dataset');
+                dot.className = 'nav-dot';
                 if (ds.active) {
-                    btnAuto.style.background = "#ff3f34";
-                    btnAuto.style.color = "white";
+                    btnAuto.style.background = "#ff3f34"; btnAuto.style.color = "white";
                     btnAuto.innerText = "🛑 Dừng Chụp Tự Động (" + ds.captured + "/" + ds.target + ")";
-                    statusEl.innerText = "⚡ Đang chụp: " + ds.captured + "/" + ds.target + " tấm | Tổng kho: " + ds.total_files + " ảnh";
+                    statusEl.innerText = "⚡ Đang chụp: " + ds.captured + "/" + ds.target + " | Tổng kho: " + ds.total_files + " ảnh";
+                    dot.classList.add('on-yellow');
                 } else {
-                    btnAuto.style.background = "#ff9f1a";
-                    btnAuto.style.color = "#1e272e";
+                    btnAuto.style.background = "#ff9f1a"; btnAuto.style.color = "#111820";
                     btnAuto.innerText = "⚡ Tự Động Chụp 150 Ảnh (0.5s/tấm)";
-                    statusEl.innerText = "📁 Tổng trong kho (dataset_thung_hang): " + ds.total_files + " ảnh";
+                    statusEl.innerText = "📁 Tổng kho (dataset_thung_hang): " + ds.total_files + " ảnh";
                 }
             }
-
             async function captureOneDataset() {
                 var res = await fetch('/api/dataset/capture_one', {method: 'POST'});
-                var data = await res.json();
-                document.getElementById('dataset-status').innerText = data.message;
+                document.getElementById('dataset-status').innerText = (await res.json()).message;
             }
-
             async function toggleAutoDataset() {
                 var res = await fetch('/api/dataset/toggle_auto', {method: 'POST'});
-                var data = await res.json();
-                updateDatasetUI(data);
+                updateDatasetUI(await res.json());
             }
-
-            // Tải số lượng ảnh ban đầu khi mở trang
             fetch('/api/dataset/status').then(r => r.json()).then(d => updateDatasetUI(d)).catch(() => {});
 
-            // === [MỚI NÂNG CẤP - LẤY VÀ COPY LINK CHO MÁY KHÁC XEM (TỰ DỪNG KHI ĐÃ CÓ LINK ĐỂ KHÔNG TRÔI CMD)] ===
+            // ===== API CHIA SẺ LINK =====
             var shareLinkTimer = null;
             async function refreshShareLinks() {
                 try {
                     var res = await fetch('/api/share_links');
                     var data = await res.json();
-                    if (data.lan_url) {
-                        document.getElementById('share-lan-url').value = data.lan_url;
-                    }
+                    if (data.lan_url) document.getElementById('share-lan-url').value = data.lan_url;
                     if (data.tunnel_url) {
                         document.getElementById('share-tunnel-url').value = data.tunnel_url;
                         if (data.tunnel_url.indexOf("https://") === 0 && shareLinkTimer) {
-                            clearInterval(shareLinkTimer);
-                            shareLinkTimer = null;
+                            clearInterval(shareLinkTimer); shareLinkTimer = null;
                         }
                     }
                 } catch (e) {}
@@ -751,28 +1107,108 @@ HTML = """
                 var inp = document.getElementById(inputId);
                 var val = inp.value;
                 if (!val || val.indexOf("http") !== 0) {
-                    alert("Đường hầm Cloudflare đang khởi tạo (khoảng 3-5 giây sau khi bật Server), vui lòng đợi một chút!");
+                    alert("Đường hầm Cloudflare đang khởi tạo, vui lòng đợi vài giây!");
                     return;
                 }
                 navigator.clipboard.writeText(val).then(function() {
-                    var st = document.getElementById('copy-link-status');
-                    st.innerText = "✅ Đã Copy: " + val;
-                    setTimeout(function() { st.innerText = ""; }, 4000);
+                    document.getElementById('copy-link-status').innerText = "✅ Đã Copy: " + val;
                 }).catch(function() {
-                    inp.select();
-                    document.execCommand('copy');
-                    var st = document.getElementById('copy-link-status');
-                    st.innerText = "✅ Đã Copy!";
-                    setTimeout(function() { st.innerText = ""; }, 4000);
+                    inp.select(); document.execCommand('copy');
+                    document.getElementById('copy-link-status').innerText = "✅ Đã Copy!";
                 });
             }
 
+            // ===== ĐIỀU KHIỂN W/A/S/D KIỂU NHẤN GIỮ (CHẠY) — THẢ TAY RA (DỪNG NGAY) =====
+            var activeHoldCmd = null;
+
+            async function sendCmd(cmd) {
+                try {
+                    var res = await fetch('/api/control', {
+                        method: 'POST', headers: {'Content-Type': 'application/json'},
+                        body: JSON.stringify({command: cmd})
+                    });
+                    var data = await res.json();
+                    document.getElementById('cmd-status').innerText = data.status;
+                } catch (e) {}
+            }
+
+            function setHoldButtonVisual(cmd, isHolding) {
+                ['W', 'A', 'S', 'D'].forEach(function(k) {
+                    var el = document.getElementById('btn-' + k);
+                    if (!el) return;
+                    if (isHolding && k === cmd) el.classList.add('holding');
+                    else el.classList.remove('holding');
+                });
+            }
+
+            function startHoldDrive(cmd) {
+                if (activeHoldCmd === cmd) return;
+                activeHoldCmd = cmd;
+                setHoldButtonVisual(cmd, true);
+                sendCmd(cmd);
+            }
+
+            function stopHoldDrive(cmd) {
+                if (cmd && activeHoldCmd !== cmd) return;
+                if (activeHoldCmd === null) return;
+                activeHoldCmd = null;
+                setHoldButtonVisual(null, false);
+                sendCmd('X');
+            }
+
+            function forceStopAGV() {
+                activeHoldCmd = null;
+                setHoldButtonVisual(null, false);
+                sendCmd('X');
+            }
+
+            // Gắn sự kiện nhấn giữ cho cả Chuột & Cảm ứng điện thoại (Pointer Events)
+            document.querySelectorAll('[data-hold-cmd]').forEach(function(btn) {
+                var cmd = btn.getAttribute('data-hold-cmd');
+                btn.addEventListener('pointerdown', function(e) {
+                    e.preventDefault();
+                    if (btn.setPointerCapture) {
+                        try { btn.setPointerCapture(e.pointerId); } catch (_) {}
+                    }
+                    startHoldDrive(cmd);
+                });
+                btn.addEventListener('pointerup', function(e) {
+                    e.preventDefault();
+                    stopHoldDrive(cmd);
+                });
+                btn.addEventListener('pointercancel', function() { stopHoldDrive(cmd); });
+                btn.addEventListener('lostpointercapture', function() { stopHoldDrive(cmd); });
+                btn.addEventListener('contextmenu', function(e) { e.preventDefault(); });
+            });
+
+            // Gắn sự kiện bàn phím: Nhấn giữ W/A/S/D để đi, nhả phím là dừng X ngay!
             document.addEventListener('keydown', function(e) {
-                if (document.activeElement.tagName === 'INPUT') return;
+                if (e.key === 'Escape') { closePanel(); return; }
+                if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
                 var key = e.key.toUpperCase();
-                if (['W', 'A', 'S', 'D', 'G', 'X'].includes(key)) {
-                    sendCmd(key);
+                if (['W', 'A', 'S', 'D'].includes(key)) {
+                    if (e.repeat) return; // Chống gửi lặp liên tục khi giữ phím
+                    e.preventDefault();
+                    startHoldDrive(key);
+                } else if (key === 'G') {
+                    sendCmd('G');
+                } else if (key === 'X' || key === ' ') {
+                    e.preventDefault();
+                    forceStopAGV();
                 }
+            });
+
+            document.addEventListener('keyup', function(e) {
+                if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
+                var key = e.key.toUpperCase();
+                if (['W', 'A', 'S', 'D'].includes(key)) {
+                    stopHoldDrive(key);
+                }
+            });
+
+            // An toàn tuyệt đối: nếu chuyển cửa sổ/tab khi đang giữ phím -> lập tức dừng xe!
+            window.addEventListener('blur', function() {
+                if (activeHoldCmd !== null) forceStopAGV();
             });
         </script>
     </body>
@@ -1017,6 +1453,9 @@ async def websocket_endpoint(websocket: WebSocket):
                 b64_map = slam_mapper.get_map_base64()
                 if b64_map:
                     payload["map"] = b64_map
+                b64_sonar = slam_mapper.get_ultrasonic_map_base64()
+                if b64_sonar:
+                    payload["sonar_map"] = b64_sonar
                 payload["dataset"] = vision_ai.get_dataset_status()
                 b_stat = slam_mapper.get_beacon_status()
                 b_stat["active"] = zone_search_active
