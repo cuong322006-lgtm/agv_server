@@ -4,12 +4,12 @@
  * ============================================================================
  * Nhiệm vụ:
  *  - Đặt ở tâm khu vực thùng hàng (chỉ cần cấp nguồn 5V / sạc dự phòng).
- *  - Tạo vùng kho ảo bán kính 3.0m (300 cm) có thể mang đi bất kỳ đâu để test.
+ *  - Tạo vùng kho ảo bán kính 1.0m (100 cm) có thể mang đi bất kỳ đâu để test.
  *  - Phát đồng thời 2 tín hiệu định vị song song:
  *      1. Wi-Fi AP có bật phần cứng FTM Responder (802.11mc Fine Timing Measurement)
  *         -> giúp ESP32-S3 trên xe AGV đo khoảng cách bằng thời gian bay sóng (ToF).
  *      2. BLE Beacon (Bluetooth Low Energy Advertising)
- *         -> phát liên tục ID vùng kho, bán kính 300cm và RSSI chuẩn để AGV đo mượt
+ *         -> phát liên tục ID vùng kho, bán kính 100cm và RSSI chuẩn để AGV đo mượt
  *            mà KHÔNG làm gián đoạn kết nối Wi-Fi WebSocket của AGV!
  *
  * Cấu hình Arduino IDE khi nạp cho ESP32-S3 Định Vị:
@@ -27,7 +27,7 @@
 
 // ================= CẤU HÌNH TRẠM ĐỊNH VỊ KHO =================
 #define ZONE_ID            1                 // ID vùng kho (1 = Khu A, 2 = Khu B...)
-#define ZONE_RADIUS_CM     300               // Bán kính vùng kho: 300 cm (3.0 mét)
+#define ZONE_RADIUS_CM     100               // Bán kính vùng kho: 100 cm (1.0 mét)
 #define BEACON_NAME        "AGV_BEACON_Z1"   // Tên nhận diện chung cho cả Wi-Fi FTM & BLE
 #define BEACON_WIFI_PASS   "12345678"        // Mật khẩu AP FTM (tối thiểu 8 ký tự)
 #define BEACON_WIFI_CH     6                 // Kênh Wi-Fi 2.4GHz cố định (1, 6 hoặc 11)
@@ -70,7 +70,7 @@ void startWiFiFTMResponder() {
 
 void startBLEBeacon() {
   BLEDevice::init(BEACON_NAME);
-  // Đặt công suất phát BLE ổn định ở mức chuẩn (+3dBm) để khoảng cách 3m không bị nhiễu quá mạnh
+  // Đặt công suất phát BLE ổn định ở mức chuẩn (+3dBm) để khoảng cách 1m không bị nhiễu quá mạnh
   esp_ble_tx_power_set(ESP_BLE_PWR_TYPE_ADV, ESP_PWR_LVL_P3);
 
   BLEAdvertising* pAdv = BLEDevice::getAdvertising();
@@ -79,7 +79,7 @@ void startBLEBeacon() {
   // [0..1]: Company ID giả lập (0xE5, 0x02 - Espressif)
   // [2..4]: Chữ ký "AGV"
   // [5]   : ZONE_ID
-  // [6..7]: ZONE_RADIUS_CM (uint16 little-endian, ví dụ 300 = 0x2C, 0x01)
+  // [6..7]: ZONE_RADIUS_CM (uint16 little-endian, ví dụ 100 = 0x64, 0x00)
   // [8]   : BEACON_WIFI_CH (kênh Wi-Fi FTM để AGV biết đo FTM ở kênh nào!)
   // [9]   : (uint8_t)(-BLE_TX_POWER_1M) (ví dụ 59 -> -59 dBm)
   uint8_t mfg[10];
@@ -105,7 +105,7 @@ void startBLEBeacon() {
 
   pAdv->setAdvertisementData(advData);
   pAdv->setScanResponse(false);
-  // Chu kỳ phát quảng bá nhanh: 80ms - 120ms để AGV bắt sóng cực nhạy khi chạy tới ranh giới 3m
+  // Chu kỳ phát quảng bá nhanh: 80ms - 120ms để AGV bắt sóng cực nhạy khi chạy tới ranh giới 1m
   pAdv->setMinInterval(0x0080); // 80ms (đơn vị 0.625ms -> 128 * 0.625 = 80ms)
   pAdv->setMaxInterval(0x00C0); // 120ms
   pAdv->start();
@@ -118,7 +118,7 @@ void setup() {
   Serial.begin(115200);
   delay(800);
   Serial.println("\n=======================================================");
-  Serial.println("  TRẠM ĐỊNH VỊ KHO DI ĐỘNG ESP32-S3 (FTM + BLE 3.0m)");
+  Serial.println("  TRẠM ĐỊNH VỊ KHO DI ĐỘNG ESP32-S3 (FTM + BLE 1.0m)");
   Serial.println("=======================================================");
 
   // Tắt hẳn LED tích hợp (cả LED thường lẫn LED RGB WS2812 trên ESP32-S3 nếu có)

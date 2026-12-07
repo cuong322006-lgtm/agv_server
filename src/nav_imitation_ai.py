@@ -89,6 +89,8 @@ class NavImitationAI:
         self.last_record_time = 0.0
         self.total_samples = 0
         self.action_counts: Dict[str, int] = {a: 0 for a in ACTIONS}
+        self.current_session_id: str = ""
+        self.sessions: list = []
 
         # Trạng thái Autopilot
         self.autopilot_active = False
@@ -110,25 +112,71 @@ class NavImitationAI:
         self._count_dataset()
         self.load_model()
 
-    def _count_dataset(self):
+    def _read_rows_with_sessions(self):
         counts = {a: 0 for a in ACTIONS}
-        total = 0
+        valid_rows = []
+        session_map = {}
+        session_order = []
+        legacy_idx = 0
+        prev_legacy_ts = None
+
         if os.path.exists(self.dataset_path):
             try:
                 with open(self.dataset_path, "r", encoding="utf-8") as f:
                     reader = csv.reader(f)
-                    header = next(reader, None)
+                    next(reader, None)
                     for row in reader:
-                        if len(row) == 2 + STATE_DIM:
-                            act = row[1].strip().upper()
-                            if act in counts:
-                                counts[act] += 1
-                                total += 1
+                        if len(row) < 2 + STATE_DIM:
+                            continue
+                        ts_str = row[0].strip()
+                        act = row[1].strip().upper()
+                        if act not in counts:
+                            continue
+                        feat_strs = row[2 : 2 + STATE_DIM]
+                        try:
+                            ts_val = float(ts_str)
+                            vec = [float(v) for v in feat_strs]
+                        except ValueError:
+                            continue
+                        if len(vec) != STATE_DIM or not np.all(np.isfinite(vec)):
+                            continue
+
+                        if len(row) >= 3 + STATE_DIM and row[2 + STATE_DIM].strip():
+                            sid = row[2 + STATE_DIM].strip()
+                        else:
+                            if prev_legacy_ts is None or (ts_val - prev_legacy_ts) > 15.0:
+                                legacy_idx += 1
+                            prev_legacy_ts = ts_val
+                            sid = f"legacy_{legacy_idx}"
+
+                        valid_rows.append((ts_str, act, feat_strs, sid))
+                        counts[act] += 1
+                        if sid not in session_map:
+                            session_map[sid] = {
+                                "id": sid,
+                                "label": time.strftime("%d/%m %H:%M:%S", time.localtime(ts_val)),
+                                "count": 0,
+                                "counts": {a: 0 for a in ACTIONS},
+                                "started_at": ts_val,
+                            }
+                            session_order.append(sid)
+                        session_map[sid]["count"] += 1
+                        session_map[sid]["counts"][act] += 1
             except Exception as e:
                 print(f"[!] Lỗi đọc dataset điều hướng: {e}")
+
+        sessions_list = [session_map[s] for s in reversed(session_order)]
+        return valid_rows, counts, sessions_list
+
+    def _refresh_dataset_locked(self):
+        valid_rows, counts, sessions_list = self._read_rows_with_sessions()
+        self.action_counts = counts
+        self.total_samples = len(valid_rows)
+        self.sessions = sessions_list
+
+    def _count_dataset(self):
         with self._lock:
-            self.action_counts = counts
-            self.total_samples = total
+            self._refresh_dataset_locked()
 
     def load_model(self) -> bool:
         if not os.path.exists(self.model_path):
@@ -158,10 +206,17 @@ class NavImitationAI:
         with self._lock:
             self.recording = not self.recording
             if self.recording:
+                existing_ids = {s["id"] for s in self.sessions}
+                sid = time.strftime("%Y%m%d_%H%M%S")
+                if sid in existing_ids:
+                    sid = f"{sid}_{int(time.time() * 100) % 1000}"
+                self.current_session_id = sid
                 self.prev_beacon_dist_cm = None
                 self.prev_recorded_cmd = "X"
                 self.status_message = "🔴 Đang ghi dữ liệu lái mẫu (Hãy lái xe bằng W/A/D/S/X)..."
             else:
+                self.current_session_id = ""
+                self._refresh_dataset_locked()
                 self.status_message = f"⏹ Đã dừng ghi mẫu (Tổng kho: {self.total_samples} mẫu)"
         return self.get_status()
 
@@ -176,6 +231,8 @@ class NavImitationAI:
                 return False
             if min_interval_s > 0.0 and (now - self.last_record_time) < min_interval_s:
                 return False
+            if not self.current_session_id:
+                self.current_session_id = time.strftime("%Y%m%d_%H%M%S")
 
             state = self.slam_mapper.get_ai_state_vector(
                 self.prev_recorded_cmd, self.prev_beacon_dist_cm
@@ -188,9 +245,17 @@ class NavImitationAI:
                 with open(self.dataset_path, "a", newline="", encoding="utf-8") as f:
                     writer = csv.writer(f)
                     if need_header:
-                        header = ["timestamp", "action"] + [f"f{i}" for i in range(STATE_DIM)]
+                        header = (
+                            ["timestamp", "action"]
+                            + [f"f{i}" for i in range(STATE_DIM)]
+                            + ["session_id"]
+                        )
                         writer.writerow(header)
-                    row = [f"{now:.3f}", norm_cmd] + [f"{float(v):.5f}" for v in state]
+                    row = (
+                        [f"{now:.3f}", norm_cmd]
+                        + [f"{float(v):.5f}" for v in state]
+                        + [self.current_session_id]
+                    )
                     writer.writerow(row)
             except Exception as e:
                 print(f"[!] [NAV-AI] Lỗi ghi CSV mẫu lái: {e}")
@@ -210,7 +275,8 @@ class NavImitationAI:
         self.last_manual_cmd = norm_cmd
         self.last_manual_time = time.time()
         if self.recording and norm_cmd in ACTION_TO_IDX:
-            self.record_sample(norm_cmd, min_interval_s=0.0)
+            min_interval = 0.14 if norm_cmd == self.prev_recorded_cmd else 0.0
+            self.record_sample(norm_cmd, min_interval_s=min_interval)
 
     def tick_periodic_recording(self):
         if not self.recording:
@@ -229,8 +295,50 @@ class NavImitationAI:
                     return {"success": False, "message": f"Không thể xóa dataset: {e}"}
             self.total_samples = 0
             self.action_counts = {a: 0 for a in ACTIONS}
+            self.sessions = []
+            self.current_session_id = ""
             self.status_message = "🗑️ Đã xóa sạch dataset lái mẫu."
         return {"success": True, "message": self.status_message, **self.get_status()}
+
+    def delete_session(self, session_id: str) -> dict:
+        sid = (session_id or "").strip()
+        if not sid:
+            return {"success": False, "message": "Thiếu mã phiên cần xóa.", **self.get_status()}
+        with self._lock:
+            if self.training_in_progress:
+                return {"success": False, "message": "Đang huấn luyện AI, không thể xóa mẫu lúc này!", **self.get_status()}
+            if self.recording and sid == self.current_session_id:
+                return {"success": False, "message": "Hãy dừng ghi mẫu trước khi xóa phiên đang ghi!", **self.get_status()}
+
+            valid_rows, _, _ = self._read_rows_with_sessions()
+            kept_rows = [r for r in valid_rows if r[3] != sid]
+            removed = len(valid_rows) - len(kept_rows)
+            if removed <= 0:
+                return {"success": False, "message": "Không tìm thấy phiên mẫu cần xóa.", **self.get_status()}
+
+            try:
+                if not kept_rows:
+                    if os.path.exists(self.dataset_path):
+                        os.remove(self.dataset_path)
+                else:
+                    with open(self.dataset_path, "w", newline="", encoding="utf-8") as f:
+                        writer = csv.writer(f)
+                        header = (
+                            ["timestamp", "action"]
+                            + [f"f{i}" for i in range(STATE_DIM)]
+                            + ["session_id"]
+                        )
+                        writer.writerow(header)
+                        for ts_str, act, feat_strs, r_sid in kept_rows:
+                            writer.writerow([ts_str, act] + feat_strs + [r_sid])
+            except Exception as e:
+                return {"success": False, "message": f"Lỗi khi xóa phiên mẫu: {e}", **self.get_status()}
+
+            self._refresh_dataset_locked()
+            self.status_message = f"🗑️ Đã xóa {removed} mẫu cũ (Còn lại: {self.total_samples} mẫu)."
+            msg = self.status_message
+
+        return {"success": True, "removed": removed, "message": msg, **self.get_status()}
 
     def _load_dataset_arrays(self) -> Tuple[np.ndarray, np.ndarray]:
         states = []
@@ -242,13 +350,13 @@ class NavImitationAI:
             reader = csv.reader(f)
             next(reader, None)
             for row in reader:
-                if len(row) != 2 + STATE_DIM:
+                if len(row) < 2 + STATE_DIM:
                     continue
                 act = row[1].strip().upper()
                 if act not in ACTION_TO_IDX:
                     continue
                 try:
-                    vec = [float(v) for v in row[2:]]
+                    vec = [float(v) for v in row[2 : 2 + STATE_DIM]]
                 except ValueError:
                     continue
                 if len(vec) == STATE_DIM and np.all(np.isfinite(vec)):
@@ -261,6 +369,17 @@ class NavImitationAI:
 
     def train_model(self, epochs: int = 60, lr: float = 1e-3, batch_size: int = 32) -> dict:
         X, y = self._load_dataset_arrays()
+        # Loại bỏ mẫu dừng 'X' do nhả phím giữa đường khi chưa vào vùng 3m
+        if len(y) > 0:
+            keep_mask = (y != ACTION_TO_IDX["X"]) | (X[:, 40] > 0.5)
+            if int(np.sum(keep_mask)) >= 25:
+                X = X[keep_mask]
+                y = y[keep_mask]
+        # Ẩn 4 cột lệnh trước (f41..f44) để AI không học vẹt tự khóa vòng lặp A->A / D->D
+        if len(X) > 0:
+            X = X.copy()
+            X[:, 41:45] = 0.0
+
         n = len(y)
         if n < 25:
             msg = f"Cần ít nhất 25 mẫu dữ liệu lái mẫu (hiện có {n} mẫu)."
@@ -301,15 +420,15 @@ class NavImitationAI:
             X_train = np.array(aug_states, dtype=np.float32)
             y_train = np.array(aug_labels, dtype=np.int64)
 
-            # Trọng số lớp cân bằng cho các lệnh ít xuất hiện
+            # Trọng số lớp cân bằng dịu nhẹ (sqrt) tránh khuếch đại quá mức lệnh rẽ
             counts = np.bincount(y_train, minlength=len(ACTIONS)).astype(np.float32)
             weights = np.ones(len(ACTIONS), dtype=np.float32)
             present = counts > 0
             num_present = int(np.sum(present))
             if num_present > 0:
                 total_tr = float(len(y_train))
-                weights[present] = total_tr / (num_present * counts[present])
-                weights = np.clip(weights, 0.5, 6.0)
+                weights[present] = np.sqrt(total_tr / (num_present * counts[present]))
+                weights = np.clip(weights, 0.75, 2.2)
 
             torch.manual_seed(42)
             net = NavPolicyNet(STATE_DIM, len(ACTIONS))
@@ -364,6 +483,7 @@ class NavImitationAI:
                 "state_dict": net.state_dict(),
                 "input_dim": STATE_DIM,
                 "actions": ACTIONS,
+                "ignore_prev_cmd": True,
                 "val_acc": float(best_val_acc),
                 "num_samples": n,
                 "trained_at": time.time(),
@@ -444,6 +564,7 @@ class NavImitationAI:
             return "X", 0.0, msg
 
         state = self.slam_mapper.get_ai_state_vector(prev_cmd, prev_bdist)
+        state[41:45] = 0.0
         with torch.no_grad():
             logits = net(torch.from_numpy(state).unsqueeze(0))
             probs = torch.softmax(logits, dim=1).squeeze(0)
@@ -496,4 +617,6 @@ class NavImitationAI:
                 "last_pred_conf": self.last_pred_conf,
                 "shield_triggered": self.last_shield_triggered,
                 "status_message": self.status_message,
+                "current_session_id": self.current_session_id,
+                "sessions": list(self.sessions),
             }

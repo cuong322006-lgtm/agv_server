@@ -12,6 +12,8 @@ from vision_ai import VisionAI
 from slam_mapper import SLAMMapper
 from nav_imitation_ai import NavImitationAI
 import json
+import re
+import subprocess
 import sys
 
 def get_project_root() -> str:
@@ -45,6 +47,9 @@ class ControlCommandRequest(BaseModel):
 
 class ZoneSearchRequest(BaseModel):
     target: str = ""
+
+class DeleteNavSessionRequest(BaseModel):
+    session_id: str
 
 # === [MỚI NÂNG CẤP - BỘ ĐIỀU PHỐI TỰ ĐỘNG TÌM THÙNG HÀNG TRONG VÙNG KHO 3M] ===
 zone_search_active = False
@@ -153,28 +158,28 @@ async def zone_3m_auto_search_loop():
                     await lidar_server.send_command("W")
                 continue
 
-            # Chưa thấy thùng hàng -> Tuần tra xung quanh bên trong bán kính 3m
+            # Chưa thấy thùng hàng -> Tuần tra xung quanh bên trong bán kính 1m
             slam_mapper.auto_search_state = "SEARCHING_IN_ZONE"
             if front_mm <= OBSTACLE_AVOID_MM:
                 zone_search_msg = await _execute_smart_obstacle_avoidance(
-                    clearances, f"🔄 Trong vùng 3m ({dist_cm/100:.2f}m)"
+                    clearances, f"🔄 Trong vùng 1m ({dist_cm/100:.2f}m)"
                 )
             else:
                 zone_search_patrol_step = (zone_search_patrol_step + 1) % 12
                 if zone_search_patrol_step < 6:
-                    zone_search_msg = f"🔍 Đang tuần tra trong vùng 3m ({dist_cm/100:.2f}m) tìm '{zone_search_target or 'thùng hàng'}'..."
+                    zone_search_msg = f"🔍 Đang tuần tra trong vùng 1m ({dist_cm/100:.2f}m) tìm '{zone_search_target or 'thùng hàng'}'..."
                     await lidar_server.send_command("W")
                 else:
-                    zone_search_msg = f"🔍 Đang xoay quét Camera trong vùng 3m ({dist_cm/100:.2f}m)..."
+                    zone_search_msg = f"🔍 Đang xoay quét Camera trong vùng 1m ({dist_cm/100:.2f}m)..."
                     await lidar_server.send_command("D")
             zone_search_prev_dist_cm = dist_cm
             continue
 
-        # 3. Ở NGOÀI VÙNG 3M -> Dò sóng tiến về phía Trạm Định Vị (Gradient Search)
+        # 3. Ở NGOÀI VÙNG 1M -> Dò sóng tiến về phía Trạm Định Vị (Gradient Search)
         slam_mapper.auto_search_state = "APPROACHING_ZONE"
         if front_mm <= OBSTACLE_AVOID_MM:
             zone_search_msg = await _execute_smart_obstacle_avoidance(
-                clearances, f"🧭 Tới vùng 3m ({dist_cm/100:.2f}m)"
+                clearances, f"🧭 Tới vùng 1m ({dist_cm/100:.2f}m)"
             )
         elif zone_search_prev_dist_cm > 0 and (dist_cm - zone_search_prev_dist_cm) > 30:
             # Khoảng cách tăng lên -> đang đi xa trạm -> xoay về phía thoáng hơn để đổi hướng
@@ -182,7 +187,7 @@ async def zone_3m_auto_search_loop():
             zone_search_msg = f"🧭 Đang đi lệch khỏi Trạm ({dist_cm/100:.2f}m) -> Xoay đổi hướng..."
             await lidar_server.send_command(turn_cmd)
         else:
-            zone_search_msg = f"🚀 Đang tiến tới ranh giới 3m (Cách Trạm {dist_cm/100:.2f}m)..."
+            zone_search_msg = f"🚀 Đang tiến tới ranh giới 1m (Cách Trạm {dist_cm/100:.2f}m)..."
             await lidar_server.send_command("W")
         zone_search_prev_dist_cm = dist_cm
 
@@ -220,16 +225,93 @@ def verify_secret_key(x_agv_key: str):
 # ================= API NHẬN DỮ LIỆU ĐẨY LÊN TỪ ESP32 (XUYÊN MẠNG) =================
 
 import socket as py_socket
+import threading
 
-def get_current_lan_ip() -> str:
+_cached_lan_ip = "127.0.0.1"
+agv_s3_wifi_ssid = ""
+agv_cam_wifi_ssid = ""
+_cached_server_wifi_ssid = ""
+_wifi_poller_started = False
+
+def _query_lan_ip_sync() -> str:
     try:
         s = py_socket.socket(py_socket.AF_INET, py_socket.SOCK_DGRAM)
+        s.settimeout(0.5)
         s.connect(("8.8.8.8", 80))
         ip = s.getsockname()[0]
         s.close()
         return ip
     except Exception:
         return "127.0.0.1"
+
+def _query_server_wifi_ssid_sync() -> str:
+    try:
+        out = subprocess.check_output(
+            ["netsh", "wlan", "show", "interfaces"],
+            stderr=subprocess.DEVNULL,
+            timeout=2,
+        ).decode("utf-8", errors="ignore")
+        for line in out.splitlines():
+            if "BSSID" in line:
+                continue
+            m = re.match(r"^\s*SSID\s*:\s*(.+)$", line)
+            if m:
+                return m.group(1).strip()
+    except Exception:
+        pass
+    return ""
+
+def _refresh_network_info_sync():
+    global _cached_lan_ip, _cached_server_wifi_ssid
+    ip = _query_lan_ip_sync()
+    if ip:
+        _cached_lan_ip = ip
+    ssid = _query_server_wifi_ssid_sync()
+    if ssid or _cached_server_wifi_ssid == "":
+        _cached_server_wifi_ssid = ssid
+
+def _start_wifi_info_poller():
+    global _wifi_poller_started
+    if _wifi_poller_started:
+        return
+    _wifi_poller_started = True
+    def _worker():
+        while True:
+            _refresh_network_info_sync()
+            py_time.sleep(10.0)
+    threading.Thread(target=_worker, daemon=True).start()
+
+def get_current_lan_ip() -> str:
+    if not _wifi_poller_started and _cached_lan_ip == "127.0.0.1":
+        _refresh_network_info_sync()
+    return _cached_lan_ip
+
+def get_server_wifi_ssid() -> str:
+    return _cached_server_wifi_ssid
+
+def get_wifi_status() -> dict:
+    server_ssid = get_server_wifi_ssid()
+    s3 = agv_s3_wifi_ssid
+    cam = agv_cam_wifi_ssid
+    agv_ssid = s3 or cam
+    lan_ip = get_current_lan_ip()
+
+    if agv_ssid and server_ssid and agv_ssid != server_ssid:
+        display_text = f"AGV: {agv_ssid} | PC: {server_ssid}"
+    elif agv_ssid:
+        display_text = f"{agv_ssid} (AGV)"
+    elif server_ssid:
+        display_text = server_ssid
+    else:
+        display_text = f"LAN ({lan_ip})"
+
+    return {
+        "display": display_text,
+        "server_ssid": server_ssid,
+        "agv_s3_ssid": s3,
+        "agv_cam_ssid": cam,
+        "lan_ip": lan_ip,
+    }
 
 @app.post("/api/push_frame", response_class=PlainTextResponse)
 async def push_frame(request: Request, x_agv_key: str = Header(default="")):
@@ -261,11 +343,13 @@ async def ws_push_frame(websocket: WebSocket):
     ESP32-CAM chỉ cần kết nối 1 lần và bắn liên hoàn các khung hình JPEG lên mà KHÔNG CẦN ĐỢI phản hồi!
     Loại bỏ 100% độ trễ khứ hồi (Round-Trip) và xóa vĩnh viễn lỗi -11!
     """
+    global agv_cam_wifi_ssid
     key = websocket.headers.get("x-agv-key", "")
     if key != AGV_SECRET_KEY:
         await websocket.close(code=1008)
         return
     await websocket.accept()
+    agv_cam_wifi_ssid = websocket.headers.get("x-wifi-ssid", "").strip()
     print("[*] [WSS-TUNNEL] ESP32-CAM đã mở đường ống WebSocket Siêu Tốc qua Đường Hầm!")
     try:
         while True:
@@ -282,17 +366,21 @@ async def ws_push_frame(websocket: WebSocket):
             vision_ai.receive_pushed_frame(jpg_bytes)
     except Exception as e:
         print(f"[*] [WSS-TUNNEL] ESP32-CAM ngắt kết nối WebSocket: {e}")
+    finally:
+        agv_cam_wifi_ssid = ""
 
 @app.websocket("/ws/push_lidar")
 async def ws_push_lidar(websocket: WebSocket):
     """
     Đường ống WebSocket 2 chiều qua Đường Hầm cho ESP32-S3 (Lidar + Điều khiển tức thì).
     """
+    global agv_s3_wifi_ssid
     key = websocket.headers.get("x-agv-key", "")
     if key != AGV_SECRET_KEY:
         await websocket.close(code=1008)
         return
     await websocket.accept()
+    agv_s3_wifi_ssid = websocket.headers.get("x-wifi-ssid", "").strip()
     slam_mapper.notify_s3_heartbeat()
     print("[*] [WSS-TUNNEL] ESP32-S3 (Lidar & Control) đã mở đường ống WebSocket 2 chiều qua Đường Hầm!")
     try:
@@ -316,6 +404,8 @@ async def ws_push_lidar(websocket: WebSocket):
                     await websocket.send_text(cmd)
     except Exception as e:
         print(f"[*] [WSS-TUNNEL] ESP32-S3 ngắt kết nối WebSocket: {e}")
+    finally:
+        agv_s3_wifi_ssid = ""
 
 HTML = """
 <!DOCTYPE html>
@@ -493,6 +583,7 @@ HTML = """
             .pill-sec { background: rgba(5, 196, 107, 0.18); color: #0be881; border: 1px solid rgba(5,196,107,0.45); }
             .pill-beacon { background: #26313d; color: #cbd5e1; border: 1px solid #3c4d60; cursor: pointer; }
             .pill-ai { background: rgba(165, 94, 234, 0.18); color: #d2a8ff; border: 1px solid rgba(165,94,234,0.45); cursor: pointer; }
+            .pill-wifi { background: rgba(0, 216, 214, 0.16); color: #00d8d6; border: 1px solid rgba(0, 216, 214, 0.45); cursor: pointer; }
 
             .view-tabs { display: flex; gap: 6px; flex-shrink: 0; }
             .view-tab {
@@ -587,8 +678,8 @@ HTML = """
                     <button class="nav-item" id="nav-cam" onclick="openPanel('cam', '📷 Camera &amp; Lidar')">
                         <span class="nav-icon">📷</span><span class="nav-label">Camera &amp; Lidar</span>
                     </button>
-                    <button class="nav-item" id="nav-zone" onclick="openPanel('zone', '📡 Định vị Kho 3m')">
-                        <span class="nav-icon">📡</span><span class="nav-label">Định vị Kho 3m</span>
+                    <button class="nav-item" id="nav-zone" onclick="openPanel('zone', '📡 Định vị Kho 1m')">
+                        <span class="nav-icon">📡</span><span class="nav-label">Định vị Kho 1m</span>
                         <span class="nav-dot" id="dot-zone"></span>
                     </button>
                     <button class="nav-item" id="nav-ai" onclick="openPanel('ai', '🧠 AI Tự Học Lái')">
@@ -644,17 +735,17 @@ HTML = """
                         </div>
                     </div>
 
-                    <!-- 2. ĐỊNH VỊ KHO 3M -->
+                    <!-- 2. ĐỊNH VỊ KHO 1M -->
                     <div class="panel-section" id="panel-zone">
                         <div class="card-group">
                             <div class="card-group-title">Trạng Thái Trạm ESP32-S3 (Wi-Fi FTM + BLE)</div>
                             <div id="beacon-live-badge" style="padding: 8px 10px; border-radius: 8px; background: #32404e; color: #fff; font-weight: 700; font-size: 13px; text-align: center;">Chưa thấy Trạm AGV_BEACON_Z1</div>
                         </div>
                         <div class="card-group">
-                            <div class="card-group-title">Tìm Thùng Hàng Trong Bán Kính 3m</div>
+                            <div class="card-group-title">Tìm Thùng Hàng Trong Bán Kính 1m</div>
                             <input type="text" class="input-full" id="zone-target-input" placeholder="Tên thùng / Mã QR (để trống = bất kỳ)" />
                             <div class="btn-row">
-                                <button class="btn btn-green" style="flex:1;" onclick="startZoneSearch()">🎯 Tự Tìm Vùng 3m</button>
+                                <button class="btn btn-green" style="flex:1;" onclick="startZoneSearch()">🎯 Tự Tìm Vùng 1m</button>
                                 <button class="btn btn-danger" onclick="stopZoneSearch()">⏹ Dừng</button>
                             </div>
                             <div class="status-box" id="zone-search-status">Chưa kích hoạt (Chờ lệnh tìm hàng)</div>
@@ -672,8 +763,14 @@ HTML = """
                                 <button id="btn-nav-auto" class="btn btn-green" style="flex:1;" onclick="startNavAutopilot()">🤖 Chạy AI Tự Học</button>
                                 <button class="btn btn-danger" onclick="stopNavAutopilot()">⏹ Dừng AI</button>
                             </div>
-                            <button class="btn btn-muted" onclick="clearNavDataset()">🗑️ Xóa Dữ Liệu Mẫu</button>
+                            <button class="btn btn-muted" onclick="clearNavDataset()">🗑️ Xóa Toàn Bộ Mẫu</button>
                             <div class="status-box" id="nav-ai-status">Sẵn sàng ghi dữ liệu lái mẫu</div>
+                        </div>
+                        <div class="card-group">
+                            <div class="card-group-title">Kho Các Lần Ghi Mẫu (Bấm Xóa Từng Lần)</div>
+                            <div id="nav-ai-sessions" style="display:flex; flex-direction:column; gap:6px; max-height:220px; overflow-y:auto;">
+                                <div style="font-size:12px; color:#8b9bb4;">Chưa có phiên ghi mẫu nào được lưu.</div>
+                            </div>
                         </div>
                     </div>
 
@@ -725,8 +822,9 @@ HTML = """
                 <header class="topbar">
                     <div class="topbar-left">
                         <span class="pill pill-sec">🔒 X-AGV-Key</span>
-                        <span class="pill pill-beacon" id="hdr-beacon-pill" onclick="openPanel('zone', '📡 Định vị Kho 3m')">📡 Kho 3m: Chưa thấy</span>
+                        <span class="pill pill-beacon" id="hdr-beacon-pill" onclick="openPanel('zone', '📡 Định vị Kho 1m')">📡 Kho 1m: Chưa thấy</span>
                         <span class="pill pill-ai" id="hdr-ai-pill" onclick="openPanel('ai', '🧠 AI Tự Học Lái')">🧠 AI: Sẵn sàng</span>
+                        <span class="pill pill-wifi" id="hdr-wifi-pill" onclick="openPanel('wifi', '📶 Cài Đặt Wi-Fi 2 ESP')" title="Mạng Wi-Fi đang kết nối">📶 Wi-Fi: Đang kiểm tra...</span>
                     </div>
                     <div class="view-tabs">
                         <button class="view-tab active" id="tab-all" onclick="setViewMode('all')">⊞ Xem cả 3</button>
@@ -899,6 +997,7 @@ HTML = """
                 if (msg.dataset) { updateDatasetUI(msg.dataset); }
                 if (msg.beacon) { updateBeaconUI(msg.beacon); }
                 if (msg.nav_ai) { updateNavAIUI(msg.nav_ai); }
+                if (msg.wifi) { updateWifiUI(msg.wifi); }
             };
 
             // ===== API CAMERA & LIDAR =====
@@ -930,22 +1029,22 @@ HTML = """
                 if (b.online) {
                     if (b.in_zone) {
                         badge.style.background = "#05c46b"; badge.style.color = "#111820";
-                        badge.innerText = "✅ TRONG VÙNG 3M | Z" + b.zone_id + ": " + b.dist_m.toFixed(2) + "m [" + b.mode + "]";
+                        badge.innerText = "✅ TRONG VÙNG 1M | Z" + b.zone_id + ": " + b.dist_m.toFixed(2) + "m [" + b.mode + "]";
                         hdr.style.background = "rgba(5,196,107,0.22)"; hdr.style.color = "#0be881"; hdr.style.borderColor = "#05c46b";
-                        hdr.innerText = "📡 Kho Z" + b.zone_id + ": " + b.dist_m.toFixed(2) + "m (TRONG 3m)";
+                        hdr.innerText = "📡 Kho Z" + b.zone_id + ": " + b.dist_m.toFixed(2) + "m (TRONG 1m)";
                         dot.classList.add('on-green');
                     } else {
                         badge.style.background = "#ffa801"; badge.style.color = "#111820";
-                        badge.innerText = "📡 NGOÀI VÙNG 3M | Z" + b.zone_id + ": " + b.dist_m.toFixed(2) + "m [" + b.mode + "]";
+                        badge.innerText = "📡 NGOÀI VÙNG 1M | Z" + b.zone_id + ": " + b.dist_m.toFixed(2) + "m [" + b.mode + "]";
                         hdr.style.background = "rgba(255,168,1,0.22)"; hdr.style.color = "#ffd32a"; hdr.style.borderColor = "#ffa801";
-                        hdr.innerText = "📡 Kho Z" + b.zone_id + ": " + b.dist_m.toFixed(2) + "m (Ngoài 3m)";
+                        hdr.innerText = "📡 Kho Z" + b.zone_id + ": " + b.dist_m.toFixed(2) + "m (Ngoài 1m)";
                         dot.classList.add('on-yellow');
                     }
                 } else {
                     badge.style.background = "#32404e"; badge.style.color = "#ffffff";
                     badge.innerText = "Chưa thấy Trạm AGV_BEACON_Z1";
                     hdr.style.background = "#26313d"; hdr.style.color = "#cbd5e1"; hdr.style.borderColor = "#3c4d60";
-                    hdr.innerText = "📡 Kho 3m: Chưa thấy";
+                    hdr.innerText = "📡 Kho 1m: Chưa thấy";
                 }
                 if (b.active) { dot.className = 'nav-dot on-green'; }
                 if (b.search_msg) { st.innerText = b.search_msg; }
@@ -967,6 +1066,34 @@ HTML = """
             }
 
             // ===== API AI TỰ HỌC (IMITATION LEARNING) =====
+            var lastNavSessionsSig = "";
+            function renderNavSessions(n) {
+                var box = document.getElementById('nav-ai-sessions');
+                if (!box) return;
+                var list = (n.sessions || []).filter(function(s) {
+                    return !(n.recording && n.current_session_id && s.id === n.current_session_id);
+                });
+                var sig = list.map(function(s) { return s.id + ":" + s.count; }).join("|");
+                if (sig === lastNavSessionsSig) return;
+                lastNavSessionsSig = sig;
+
+                if (list.length === 0) {
+                    box.innerHTML = '<div style="font-size:12px; color:#8b9bb4;">Chưa có phiên ghi mẫu nào được lưu.</div>';
+                    return;
+                }
+                box.innerHTML = list.map(function(s) {
+                    var c = s.counts || {};
+                    var detail = "W:" + (c.W || 0) + " A:" + (c.A || 0) + " D:" + (c.D || 0) + " S:" + (c.S || 0) + " X:" + (c.X || 0);
+                    return '<div style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding:7px 9px; background:#0f1419; border:1px solid #2c3947; border-radius:7px;">'
+                        + '<div style="min-width:0;">'
+                        + '<div style="font-size:12.5px; font-weight:700; color:#e6edf3;">🕒 ' + s.label + ' — <span style="color:#0be881;">' + s.count + ' mẫu</span></div>'
+                        + '<div style="font-size:11px; color:#8b9bb4; margin-top:2px;">' + detail + '</div>'
+                        + '</div>'
+                        + '<button class="btn btn-danger" style="padding:4px 8px; font-size:11.5px; flex-shrink:0;" data-sid="' + s.id + '" onclick="deleteNavSession(this.dataset.sid)">🗑️ Xóa</button>'
+                        + '</div>';
+                }).join('');
+            }
+
             function updateNavAIUI(n) {
                 if (!n) return;
                 var btnRec = document.getElementById('btn-nav-rec');
@@ -1010,8 +1137,18 @@ HTML = """
                 }
 
                 var modelTxt = n.model_loaded ? ("Đã nạp (Val " + (n.val_acc * 100).toFixed(1) + "%)") : "Chưa có";
-                statsEl.innerText = "Mẫu: " + n.total_samples + " | Model: " + modelTxt;
+                statsEl.innerText = "Tổng kho: " + n.total_samples + " mẫu | Model: " + modelTxt;
                 if (n.status_message) { stEl.innerText = n.status_message; }
+                renderNavSessions(n);
+            }
+
+            async function deleteNavSession(sessionId) {
+                if (!confirm("Xóa toàn bộ các mẫu trong lần ghi này?")) return;
+                var res = await fetch('/api/nav_ai/session/delete', {
+                    method: 'POST', headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({session_id: sessionId})
+                });
+                updateNavAIUI(await res.json());
             }
 
             async function toggleNavRecord() {
@@ -1056,6 +1193,17 @@ HTML = """
                 });
                 document.getElementById('wifi-ota-status').innerText = (await res.json()).status;
             }
+            function updateWifiUI(w) {
+                if (!w) return;
+                var pill = document.getElementById('hdr-wifi-pill');
+                if (!pill) return;
+                pill.innerText = "📶 Wi-Fi: " + (w.display || "Không rõ");
+                pill.title = "Máy chủ: " + (w.server_ssid || "Không rõ")
+                    + " | ESP32-S3: " + (w.agv_s3_ssid || "Chưa kết nối")
+                    + " | ESP32-CAM: " + (w.agv_cam_ssid || "Chưa kết nối")
+                    + " | IP: " + (w.lan_ip || "");
+            }
+            fetch('/api/wifi_status').then(r => r.json()).then(d => updateWifiUI(d)).catch(() => {});
 
             // ===== API DATASET YOLOV8 =====
             function updateDatasetUI(ds) {
@@ -1118,10 +1266,17 @@ HTML = """
                 });
             }
 
-            // ===== ĐIỀU KHIỂN W/A/S/D KIỂU NHẤN GIỮ (CHẠY) — THẢ TAY RA (DỪNG NGAY) =====
+            // ===== ĐIỀU KHIỂN W/A/S/D KIỂU NHẤN GIỮ ĐA PHÍM (W+A, W+D, S+A, S+D) — THẢ TAY RA (DỪNG NGAY) =====
+            var heldKeys = new Set();
             var activeHoldCmd = null;
+            var holdHeartbeatTimer = null;
+            var holdCmdInFlight = false;
+            var holdCmdInFlightAt = 0;
 
-            async function sendCmd(cmd) {
+            async function sendCmd(cmd, isHeartbeat) {
+                if (isHeartbeat && holdCmdInFlight && (Date.now() - holdCmdInFlightAt) < 1500) return;
+                holdCmdInFlight = true;
+                holdCmdInFlightAt = Date.now();
                 try {
                     var res = await fetch('/api/control', {
                         method: 'POST', headers: {'Content-Type': 'application/json'},
@@ -1129,37 +1284,78 @@ HTML = """
                     });
                     var data = await res.json();
                     document.getElementById('cmd-status').innerText = data.status;
-                } catch (e) {}
+                } catch (e) {} finally {
+                    holdCmdInFlight = false;
+                }
             }
 
-            function setHoldButtonVisual(cmd, isHolding) {
+            function computeCombinedCmd() {
+                var fwd = (heldKeys.has('W') ? 1 : 0) - (heldKeys.has('S') ? 1 : 0);
+                var turn = (heldKeys.has('D') ? 1 : 0) - (heldKeys.has('A') ? 1 : 0);
+                if (fwd > 0 && turn < 0) return '1'; // W + A: Tiến cua trái
+                if (fwd > 0 && turn > 0) return '2'; // W + D: Tiến cua phải
+                if (fwd < 0 && turn < 0) return '3'; // S + A: Lùi cua trái
+                if (fwd < 0 && turn > 0) return '4'; // S + D: Lùi cua phải
+                if (fwd > 0) return 'W';
+                if (fwd < 0) return 'S';
+                if (turn < 0) return 'A';
+                if (turn > 0) return 'D';
+                return null;
+            }
+
+            function setHoldButtonVisual() {
                 ['W', 'A', 'S', 'D'].forEach(function(k) {
                     var el = document.getElementById('btn-' + k);
                     if (!el) return;
-                    if (isHolding && k === cmd) el.classList.add('holding');
+                    if (heldKeys.has(k)) el.classList.add('holding');
                     else el.classList.remove('holding');
                 });
             }
 
+            function clearHoldHeartbeat() {
+                if (holdHeartbeatTimer !== null) {
+                    clearInterval(holdHeartbeatTimer);
+                    holdHeartbeatTimer = null;
+                }
+            }
+
+            function syncHoldDriveState() {
+                setHoldButtonVisual();
+                var nextCmd = computeCombinedCmd();
+                if (nextCmd === null) {
+                    var wasMoving = (activeHoldCmd !== null);
+                    activeHoldCmd = null;
+                    clearHoldHeartbeat();
+                    if (wasMoving) sendCmd('X', false);
+                    return;
+                }
+                if (nextCmd !== activeHoldCmd || holdHeartbeatTimer === null) {
+                    clearHoldHeartbeat();
+                    activeHoldCmd = nextCmd;
+                    sendCmd(nextCmd, false);
+                    holdHeartbeatTimer = setInterval(function() {
+                        if (activeHoldCmd !== null) sendCmd(activeHoldCmd, true);
+                    }, 180);
+                }
+            }
+
             function startHoldDrive(cmd) {
-                if (activeHoldCmd === cmd) return;
-                activeHoldCmd = cmd;
-                setHoldButtonVisual(cmd, true);
-                sendCmd(cmd);
+                heldKeys.add(cmd);
+                syncHoldDriveState();
             }
 
             function stopHoldDrive(cmd) {
-                if (cmd && activeHoldCmd !== cmd) return;
-                if (activeHoldCmd === null) return;
-                activeHoldCmd = null;
-                setHoldButtonVisual(null, false);
-                sendCmd('X');
+                if (cmd) heldKeys.delete(cmd);
+                else heldKeys.clear();
+                syncHoldDriveState();
             }
 
             function forceStopAGV() {
+                heldKeys.clear();
                 activeHoldCmd = null;
-                setHoldButtonVisual(null, false);
-                sendCmd('X');
+                clearHoldHeartbeat();
+                setHoldButtonVisual();
+                sendCmd('X', false);
             }
 
             // Gắn sự kiện nhấn giữ cho cả Chuột & Cảm ứng điện thoại (Pointer Events)
@@ -1208,7 +1404,10 @@ HTML = """
 
             // An toàn tuyệt đối: nếu chuyển cửa sổ/tab khi đang giữ phím -> lập tức dừng xe!
             window.addEventListener('blur', function() {
-                if (activeHoldCmd !== null) forceStopAGV();
+                if (heldKeys.size > 0 || activeHoldCmd !== null) forceStopAGV();
+            });
+            document.addEventListener('visibilitychange', function() {
+                if (document.hidden && (heldKeys.size > 0 || activeHoldCmd !== null)) forceStopAGV();
             });
         </script>
     </body>
@@ -1277,8 +1476,8 @@ async def api_start_zone_search(req: ZoneSearchRequest):
     zone_search_active = True
     slam_mapper.auto_search_target = zone_search_target
     slam_mapper.auto_search_state = "APPROACHING_ZONE"
-    zone_search_msg = f"🚀 Đã bật tự tìm '{zone_search_target or 'thùng hàng bất kỳ'}' trong vùng kho 3m!"
-    print(f"[*] [ZONE-3M] {zone_search_msg}")
+    zone_search_msg = f"🚀 Đã bật tự tìm '{zone_search_target or 'thùng hàng bất kỳ'}' trong vùng kho 1m!"
+    print(f"[*] [ZONE-1M] {zone_search_msg}")
     return {"success": True, "message": zone_search_msg}
 
 @app.post("/api/zone_search/stop")
@@ -1316,7 +1515,7 @@ async def api_nav_ai_autopilot_start():
     if zone_search_active:
         zone_search_active = False
         slam_mapper.auto_search_state = "IDLE"
-        zone_search_msg = "Đã tắt Tìm Vùng 3m (Chuyển sang AI Tự Học)"
+        zone_search_msg = "Đã tắt Tìm Vùng 1m (Chuyển sang AI Tự Học)"
     return nav_ai.start_autopilot()
 
 @app.post("/api/nav_ai/autopilot/stop")
@@ -1329,7 +1528,15 @@ async def api_nav_ai_autopilot_stop():
 async def api_nav_ai_dataset_clear():
     return nav_ai.clear_dataset()
 
+@app.post("/api/nav_ai/session/delete")
+async def api_nav_ai_session_delete(req: DeleteNavSessionRequest):
+    return nav_ai.delete_session(req.session_id)
+
 # === [MỚI NÂNG CẤP - API CẬP NHẬT WIFI TỪ XA CHO CẢ ESP32-CAM & ESP32-S3] ===
+@app.get("/api/wifi_status")
+async def api_wifi_status():
+    return get_wifi_status()
+
 @app.post("/api/wifi_config")
 async def update_remote_wifi(req: RemoteWiFiConfigRequest):
     global pending_cam_wifi_cfg, pending_s3_wifi_cfg
@@ -1462,6 +1669,7 @@ async def websocket_endpoint(websocket: WebSocket):
                 b_stat["search_msg"] = zone_search_msg
                 payload["beacon"] = b_stat
                 payload["nav_ai"] = nav_ai.get_status()
+                payload["wifi"] = get_wifi_status()
                 last_map_sent_time = now
 
             if payload:
@@ -1505,6 +1713,7 @@ def auto_start_tunnel_if_needed():
 @app.on_event("startup")
 async def startup_event():
     print("[*] Đang khởi động AGV Server (Port 8000 - Push Mode Bảo Mật & Port 8888 - TCP Lidar)...")
+    _start_wifi_info_poller()
     vision_ai.start_camera()
     asyncio.create_task(lidar_server.start())
     asyncio.create_task(zone_3m_auto_search_loop())

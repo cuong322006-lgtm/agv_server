@@ -1,0 +1,7 @@
+{
+  "tx_power_1m": -50.9,
+  "path_loss_n": 2.82,
+  "calib_rssi_1m": -50.9,
+  "calib_rssi_2m": -59.4,
+  "ftm_offset_cm": -10.0
+}

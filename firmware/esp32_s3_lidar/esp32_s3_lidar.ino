@@ -23,11 +23,18 @@
 #include <math.h>
 #include <stdarg.h>
 
-// ================= 1. CẤU HÌNH WIFI MẶC ĐỊNH & DỰ PHÒNG =================
-const char* target_ssid     = "cuong";          // Ưu tiên mặc định 1: Hotspot điện thoại
-const char* password        = "3007322006";     // Mật khẩu của 'cuong'
-const char* backup_ssid     = "TP-Link_2726";   // Ưu tiên mặc định 2: Wi-Fi ở nhà
-const char* backup_password = "40363455";       // Mật khẩu của 'TP-Link_2726'
+// ================= 1. DANH SÁCH WIFI 2.4GHz TỰ ĐỘNG KẾT NỐI =================
+struct WiFiCred {
+  const char* ssid;
+  const char* pass;
+};
+// Thêm/sửa mạng Wi-Fi 2.4GHz tại đây (xe tự quét và bắt mạng khớp có sóng mạnh nhất)
+const WiFiCred KNOWN_WIFIS[] = {
+  {"cuong",         "3007322006"},  // Hotspot điện thoại
+  {"TP-Link_2726",  "40363455"},    // Wi-Fi cố định
+  {"Anh Hoa",       "88888888"},    // Wi-Fi Anh Hoa
+};
+const int KNOWN_WIFI_COUNT = sizeof(KNOWN_WIFIS) / sizeof(KNOWN_WIFIS[0]);
 
 Preferences wifiPrefs;
 WebServer portalServer(80);
@@ -72,12 +79,14 @@ bool lidar_pin_locked      = false;
 
 int MOTOR_SPEED_PWM = 145; // Tốc độ đi thẳng/lùi (0..255) - giảm nhẹ để phanh chuẩn, tránh trượt quán tính
 int TURN_SPEED_PWM  = 230; // Tốc độ xoay tại chỗ & đi ngang Mecanum (cần lực lớn để thắng ma sát con lăn)
+int CURVE_INNER_PWM = 65;  // Tốc độ bánh bên trong khi vừa đi vừa cua (W+A, W+D, S+A, S+D)
+int CURVE_OUTER_PWM = 230; // Tốc độ bánh bên ngoài khi vừa đi vừa cua
 
 // ================= 4. CẢM BIẾN SIÊU ÂM HC-SR05 (CHỐNG VA CHẠM ĐẦU XE) =================
 #define SONAR_TRIG_PIN   14
 #define SONAR_ECHO_PIN   13
 #define SONAR_STOP_MM    300  // Tự động phanh dừng ngay lập tức nếu vật cản trước mũi <= 30 cm (300 mm)
-#define CMD_WATCHDOG_MS  550  // Tự động phanh nếu quá 550ms không có lệnh mới (chống trôi khi lag mạng)
+#define CMD_WATCHDOG_MS  900  // Tự động phanh nếu quá 900ms không có lệnh mới (chống trôi khi lag/mất kết nối)
 
 uint16_t latest_sonar_mm = 0;
 unsigned long last_sonar_read_ms = 0;
@@ -85,10 +94,10 @@ unsigned long last_sonar_send_ms = 0;
 unsigned long last_drive_cmd_ms = 0;
 char current_drive_cmd = 'X';
 
-// ================= 5. ĐỊNH VỊ TRẠM KHO DI ĐỘNG (WI-FI FTM 802.11mc + BLE BEACON 3.0m) =================
+// ================= 5. ĐỊNH VỊ TRẠM KHO DI ĐỘNG (WI-FI FTM 802.11mc + BLE BEACON 1.0m) =================
 const char* BEACON_PREFIX = "AGV_BEACON";
 uint8_t  beacon_zone_id        = 1;
-uint16_t beacon_radius_cm      = 300;   // Bán kính vùng kho mặc định: 300 cm (3.0m)
+uint16_t beacon_radius_cm      = 100;   // Bán kính vùng kho mặc định: 100 cm (1.0m)
 int8_t   beacon_tx_power_1m    = -59;   // RSSI tham chiếu tại 1m (dBm)
 uint8_t  beacon_ftm_channel    = 6;
 uint8_t  beacon_bssid[6]       = {0};
@@ -614,6 +623,22 @@ void startSmartWiFiPortal() {
   }
 }
 
+void enableVietnamWiFiChannels() {
+  wifi_country_t cfg = {"VN", 1, 13, 20, WIFI_COUNTRY_POLICY_AUTO};
+  esp_wifi_set_country(&cfg);
+}
+
+String sanitizeHeaderValue(const String& s) {
+  String out = "";
+  for (size_t i = 0; i < s.length(); ++i) {
+    unsigned char ch = (unsigned char)s[i];
+    if (ch >= 0x20 && ch <= 0x7E) {
+      out += (char)ch;
+    }
+  }
+  return out;
+}
+
 void connectToWiFi() {
   if (WiFi.status() == WL_CONNECTED) return;
 
@@ -621,13 +646,17 @@ void connectToWiFi() {
 
   WiFi.mode(WIFI_STA);
   delay(150);
+  enableVietnamWiFiChannels();
   WiFi.setSleep(false);
   WiFi.setMinSecurity(WIFI_AUTH_WPA_PSK);
 
   String chosen_ssid = "";
   String chosen_pass = "";
+  String list_ssid = "";
+  String list_pass = "";
+  bool used_flash = false;
 
-  s3Println("\n[WiFi] Đang quét các mạng Wi-Fi 2.4GHz xung quanh...");
+  s3Println("\n[WiFi] Đang quét các mạng Wi-Fi 2.4GHz (kênh 1-13) xung quanh...");
   int n = WiFi.scanNetworks();
   if (n > 0) {
     // Tiện đường quét Wi-Fi: lưu ngay BSSID & Channel của Trạm Định Vị AGV_BEACON để đo Wi-Fi FTM
@@ -645,6 +674,37 @@ void connectToWiFi() {
         }
       }
     }
+
+    int best_exact_rssi = -999;
+    int best_sub_rssi = -999;
+    String sub_ssid = "";
+    String sub_pass = "";
+    for (int i = 0; i < n; ++i) {
+      String scanned = WiFi.SSID(i);
+      String s_low = scanned;
+      s_low.toLowerCase();
+      int rssi = WiFi.RSSI(i);
+      for (int k = 0; k < KNOWN_WIFI_COUNT; ++k) {
+        if (scanned.equalsIgnoreCase(KNOWN_WIFIS[k].ssid) && rssi > best_exact_rssi) {
+          best_exact_rssi = rssi;
+          list_ssid = scanned;
+          list_pass = String(KNOWN_WIFIS[k].pass);
+        } else {
+          String k_low = String(KNOWN_WIFIS[k].ssid);
+          k_low.toLowerCase();
+          if (s_low.indexOf(k_low) != -1 && rssi > best_sub_rssi) {
+            best_sub_rssi = rssi;
+            sub_ssid = scanned;
+            sub_pass = String(KNOWN_WIFIS[k].pass);
+          }
+        }
+      }
+    }
+    if (list_ssid.length() == 0 && sub_ssid.length() > 0) {
+      list_ssid = sub_ssid;
+      list_pass = sub_pass;
+    }
+
     if (saved_ssid.length() > 0) {
       String sv_low = saved_ssid;
       sv_low.toLowerCase();
@@ -655,31 +715,16 @@ void connectToWiFi() {
         if (s_low == sv_low || s_low.indexOf(sv_low) != -1) {
           chosen_ssid = scanned;
           chosen_pass = saved_pass;
+          used_flash = true;
           s3Printf("   --> [KHỚP WIFI ĐÃ LƯU TRONG FLASH]: '%s' (%d dBm)\n", chosen_ssid.c_str(), WiFi.RSSI(i));
           break;
         }
       }
     }
-    if (chosen_ssid.length() == 0) {
-      String t1_low = String(target_ssid);
-      t1_low.toLowerCase();
-      String t2_low = String(backup_ssid);
-      t2_low.toLowerCase();
-      for (int i = 0; i < n; ++i) {
-        String scanned = WiFi.SSID(i);
-        String s_low = scanned;
-        s_low.toLowerCase();
-        if (s_low == t1_low || s_low.indexOf(t1_low) != -1) {
-          chosen_ssid = scanned;
-          chosen_pass = String(password);
-          s3Printf("   --> [TỰ ĐỘNG CHỌN MẠNG ƯU TIÊN 1]: '%s' (%d dBm)\n", chosen_ssid.c_str(), WiFi.RSSI(i));
-          break;
-        } else if (chosen_ssid.length() == 0 && (s_low == t2_low || s_low.indexOf(t2_low) != -1)) {
-          chosen_ssid = scanned;
-          chosen_pass = String(backup_password);
-          s3Printf("   --> [TỰ ĐỘNG CHỌN MẠNG DỰ PHÒNG]: '%s' (%d dBm)\n", chosen_ssid.c_str(), WiFi.RSSI(i));
-        }
-      }
+    if (chosen_ssid.length() == 0 && list_ssid.length() > 0) {
+      chosen_ssid = list_ssid;
+      chosen_pass = list_pass;
+      s3Printf("   --> [TỰ ĐỘNG CHỌN MẠNG TRONG DANH SÁCH]: '%s' (%d dBm)\n", chosen_ssid.c_str(), (best_exact_rssi > -999) ? best_exact_rssi : best_sub_rssi);
     }
   }
   WiFi.scanDelete();
@@ -687,8 +732,8 @@ void connectToWiFi() {
   if (chosen_ssid.length() == 0) {
     startSmartWiFiPortal();
     loadWiFiFromFlash();
-    chosen_ssid = (saved_ssid.length() > 0) ? saved_ssid : String(target_ssid);
-    chosen_pass = (saved_ssid.length() > 0) ? saved_pass : String(password);
+    chosen_ssid = (saved_ssid.length() > 0) ? saved_ssid : String(KNOWN_WIFIS[0].ssid);
+    chosen_pass = (saved_ssid.length() > 0) ? saved_pass : String(KNOWN_WIFIS[0].pass);
   }
 
   s3Printf("[WiFi] Đang kết nối tới: '%s' ...\n", chosen_ssid.c_str());
@@ -699,6 +744,19 @@ void connectToWiFi() {
     delay(500);
     s3Printf(".");
     tries++;
+  }
+
+  if (WiFi.status() != WL_CONNECTED && used_flash && list_ssid.length() > 0 && !list_ssid.equals(chosen_ssid)) {
+    s3Printf("\n[WiFi] Mạng Flash '%s' thất bại -> Thử sang '%s' trong danh sách...\n", chosen_ssid.c_str(), list_ssid.c_str());
+    WiFi.disconnect();
+    delay(150);
+    WiFi.begin(list_ssid.c_str(), list_pass.c_str());
+    tries = 0;
+    while (WiFi.status() != WL_CONNECTED && tries < 24) {
+      delay(500);
+      s3Printf(".");
+      tries++;
+    }
   }
 
   if (WiFi.status() == WL_CONNECTED) {
@@ -825,6 +883,34 @@ void handleControlCommand(char cmd) {
       s3Println("[CONTROL] ↗️ ĐI NGANG PHẢI (E)");
       setMecanumMotors(TURN_SPEED_PWM, -TURN_SPEED_PWM, -TURN_SPEED_PWM, TURN_SPEED_PWM);
       break;
+    case '1':
+      if (latest_sonar_mm > 15 && latest_sonar_mm <= SONAR_STOP_MM) {
+        s3Printf("[SONAR-BRAKE] 🛑 Vật cản trước %u mm (<= 30cm) -> DỪNG NGAY XE!\n", latest_sonar_mm);
+        brakeMotorsImmediate();
+        current_drive_cmd = 'X';
+      } else {
+        s3Println("[CONTROL] ↖️ TIẾN CUA TRÁI (W+A)");
+        setMecanumMotors(CURVE_INNER_PWM, CURVE_OUTER_PWM, CURVE_INNER_PWM, CURVE_OUTER_PWM);
+      }
+      break;
+    case '2':
+      if (latest_sonar_mm > 15 && latest_sonar_mm <= SONAR_STOP_MM) {
+        s3Printf("[SONAR-BRAKE] 🛑 Vật cản trước %u mm (<= 30cm) -> DỪNG NGAY XE!\n", latest_sonar_mm);
+        brakeMotorsImmediate();
+        current_drive_cmd = 'X';
+      } else {
+        s3Println("[CONTROL] ↗️ TIẾN CUA PHẢI (W+D)");
+        setMecanumMotors(CURVE_OUTER_PWM, CURVE_INNER_PWM, CURVE_OUTER_PWM, CURVE_INNER_PWM);
+      }
+      break;
+    case '3':
+      s3Println("[CONTROL] ↙️ LÙI CUA TRÁI (S+A)");
+      setMecanumMotors(-CURVE_INNER_PWM, -CURVE_OUTER_PWM, -CURVE_INNER_PWM, -CURVE_OUTER_PWM);
+      break;
+    case '4':
+      s3Println("[CONTROL] ↘️ LÙI CUA PHẢI (S+D)");
+      setMecanumMotors(-CURVE_OUTER_PWM, -CURVE_INNER_PWM, -CURVE_OUTER_PWM, -CURVE_INNER_PWM);
+      break;
     case 'G':
       s3Println("[CONTROL] 🦾 GẮP HÀNG / PHANH (G)");
       setMecanumMotors(0, 0, 0, 0);
@@ -841,7 +927,7 @@ void handleControlCommand(char cmd) {
 void readIncomingServerCommands() {
   while (secureClient.available()) {
     uint8_t c = secureClient.read();
-    if (c == 'W' || c == 'A' || c == 'S' || c == 'D' || c == 'Q' || c == 'E' || c == 'G' || c == 'X') {
+    if (c == 'W' || c == 'A' || c == 'S' || c == 'D' || c == 'Q' || c == 'E' || c == '1' || c == '2' || c == '3' || c == '4' || c == 'G' || c == 'X') {
       handleControlCommand((char)c);
     }
     else if (c == '#') {
@@ -901,7 +987,8 @@ bool connectWebSocketTunnel() {
   req += "Connection: Upgrade\r\n";
   req += "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\n";
   req += "Sec-WebSocket-Version: 13\r\n";
-  req += "X-AGV-Key: " + String(agv_secret_key) + "\r\n\r\n";
+  req += "X-AGV-Key: " + String(agv_secret_key) + "\r\n";
+  req += "X-WiFi-SSID: " + sanitizeHeaderValue(WiFi.SSID()) + "\r\n\r\n";
 
   secureClient.print(req);
 
@@ -1006,7 +1093,7 @@ void loop() {
     last_sonar_read_ms = millis();
     uint16_t d_mm = readUltrasonicMM();
     if (d_mm > 0) latest_sonar_mm = d_mm;
-    if (current_drive_cmd == 'W' && latest_sonar_mm > 15 && latest_sonar_mm <= SONAR_STOP_MM) {
+    if ((current_drive_cmd == 'W' || current_drive_cmd == '1' || current_drive_cmd == '2') && latest_sonar_mm > 15 && latest_sonar_mm <= SONAR_STOP_MM) {
       brakeMotorsImmediate();
       current_drive_cmd = 'X';
       s3Printf("[SONAR-BRAKE] 🛑 PHANH CỨNG KHẨN CẤP! Vật cản trước mặt: %u mm (<= 30cm)\n", latest_sonar_mm);

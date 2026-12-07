@@ -30,17 +30,22 @@ class SLAMMapper:
         self.robot_y_mm = 0.0
         self.robot_theta_deg = 0.0
         self.lidar_mount_offset_deg = 5.0  # Góc bù hướng lắp YDLidar X2 mặc định khớp đầu xe (theo ảnh đã căn chỉnh)
+        # Kích thước thực tế thân xe AGV (25cm x 35cm) và vị trí đặt YDLidar X2 (góc đầu xe bên phải)
+        self.car_width_mm = 250.0
+        self.car_length_mm = 350.0
+        self.lidar_inset_front_mm = 25.0
+        self.lidar_inset_right_mm = 25.0
         self.ultrasonic_mm = 0
         self.last_ultrasonic_time = 0.0
         self.ultrasonic_history = deque(maxlen=60)
 
-        # Trạng thái Trạm Định Vị Kho Di Động (Wi-Fi FTM 802.11mc + BLE Beacon - Bán kính 3m)
+        # Trạng thái Trạm Định Vị Kho Di Động (Wi-Fi FTM 802.11mc + BLE Beacon - Bán kính 1m)
         self.beacon_zone_id = 1
         self.beacon_dist_cm = 0
         self.beacon_rssi = 0
         self.beacon_in_zone = False
         self.beacon_src_mode = 0  # 0=None, 1=BLE, 2=FTM, 3=FTM+BLE
-        self.zone_radius_cm = 300
+        self.zone_radius_cm = 100
         self.last_beacon_time = 0.0
         self.zone_center_mm = None
         self.auto_search_state = "IDLE"
@@ -75,11 +80,11 @@ class SLAMMapper:
         self.beacon_zone_id = int(zone_id)
         self.beacon_dist_cm = int(dist_cm)
         self.beacon_rssi = int(rssi_dbm)
-        self.beacon_in_zone = bool(in_zone)
+        self.beacon_in_zone = bool(self.beacon_dist_cm > 0 and self.beacon_dist_cm <= self.zone_radius_cm)
         self.beacon_src_mode = int(src_mode)
         self.last_beacon_time = time.time()
 
-        # Khi AGV vừa chạm ranh giới 3m lần đầu -> chốt tâm vùng kho ảo trên bản đồ SLAM để hiển thị trực quan
+        # Khi AGV vừa chạm ranh giới 1m lần đầu -> chốt tâm vùng kho ảo trên bản đồ SLAM để hiển thị trực quan
         if self.beacon_in_zone and (not was_in_zone or self.zone_center_mm is None) and dist_cm > 0:
             head_rad = math.radians(self.robot_theta_deg - 90.0)
             cx = self.robot_x_mm + (dist_cm * 10.0) * math.cos(head_rad)
@@ -193,38 +198,33 @@ class SLAMMapper:
         if not cmd:
             return
 
-        step_mm = 160.0
-        turn_deg = 15.0
-
+        # Giữ bản đồ ở chế độ Robot-Centric (Heading-Up) cố định, không cộng dồn sai số Odometry ảo làm trôi/lệch bản đồ
         if cmd == 'W':
-            rad = math.radians(self.robot_theta_deg - 90.0)
-            self.robot_x_mm += step_mm * math.cos(rad)
-            self.robot_y_mm += step_mm * math.sin(rad)
-            self.last_command = "W - TIEN LEN (+16cm)"
+            self.last_command = "W - TIEN LEN"
         elif cmd == 'S':
-            rad = math.radians(self.robot_theta_deg - 90.0)
-            self.robot_x_mm -= step_mm * math.cos(rad)
-            self.robot_y_mm -= step_mm * math.sin(rad)
-            self.last_command = "S - LUI LAI (-16cm)"
+            self.last_command = "S - LUI LAI"
         elif cmd == 'A':
-            self.robot_theta_deg = (self.robot_theta_deg - turn_deg) % 360.0
-            self.last_command = f"A - RE TRAI ({int(self.robot_theta_deg)} deg)"
+            self.last_command = "A - XOAY TRAI"
         elif cmd == 'D':
-            self.robot_theta_deg = (self.robot_theta_deg + turn_deg) % 360.0
-            self.last_command = f"D - RE PHAI ({int(self.robot_theta_deg)} deg)"
+            self.last_command = "D - XOAY PHAI"
+        elif cmd == 'Q':
+            self.last_command = "Q - DI NGANG TRAI"
+        elif cmd == 'E':
+            self.last_command = "E - DI NGANG PHAI"
+        elif cmd == '1':
+            self.last_command = "W+A - TIEN CUA TRAI"
+        elif cmd == '2':
+            self.last_command = "W+D - TIEN CUA PHAI"
+        elif cmd == '3':
+            self.last_command = "S+A - LUI CUA TRAI"
+        elif cmd == '4':
+            self.last_command = "S+D - LUI CUA PHAI"
         elif cmd == 'G':
             self.gripper_active = not self.gripper_active
             state_str = "DANG GAP" if self.gripper_active else "MO TAY GAP"
             self.last_command = f"G - {state_str}"
         elif cmd == 'X':
             self.last_command = "X - DUNG XE"
-
-        limit = self.max_range_mm * 0.45
-        self.robot_x_mm = max(-limit, min(limit, self.robot_x_mm))
-        self.robot_y_mm = max(-limit, min(limit, self.robot_y_mm))
-        self.trajectory.append((self.robot_x_mm, self.robot_y_mm))
-        if len(self.trajectory) > 200:
-            self.trajectory.pop(0)
 
     def update_scan(self, points):
         """
@@ -241,28 +241,44 @@ class SLAMMapper:
         self.s3_connected = True
 
         for angle_deg, dist_mm in points:
+            if dist_mm <= 40:
+                continue
+
             body_angle = (angle_deg + self.lidar_mount_offset_deg) % 360.0
             body_bucket = int(round(body_angle)) % 360
             world_angle = (body_angle + self.robot_theta_deg) % 360.0
             bucket = int(round(world_angle)) % 360
 
-            if dist_mm <= 40 or dist_mm >= self.max_range_mm:
+            if dist_mm >= self.max_range_mm:
                 self.polar_dist_mm[bucket] = float(self.max_range_mm)
                 self.polar_updated_at[bucket] = now
                 self.body_polar_dist_mm[body_bucket] = float(self.max_range_mm)
                 self.body_polar_updated_at[body_bucket] = now
             else:
-                self.polar_dist_mm[bucket] = float(dist_mm)
+                old_d = float(self.body_polar_dist_mm[body_bucket])
+                old_t = float(self.body_polar_updated_at[body_bucket])
+                if (now - old_t) < 0.7 and old_d < self.max_range_mm * 0.96 and abs(dist_mm - old_d) < 250.0:
+                    smoothed_d = 0.65 * float(dist_mm) + 0.35 * old_d
+                else:
+                    smoothed_d = float(dist_mm)
+
+                self.polar_dist_mm[bucket] = smoothed_d
                 self.polar_updated_at[bucket] = now
-                self.body_polar_dist_mm[body_bucket] = float(dist_mm)
+                self.body_polar_dist_mm[body_bucket] = smoothed_d
                 self.body_polar_updated_at[body_bucket] = now
                 # Làm liền đường biên giữa 2 tia kế cận (±1 độ)
                 b_prev = (bucket - 1) % 360
                 b_next = (bucket + 1) % 360
                 if now - self.polar_updated_at[b_prev] > 0.15:
-                    self.polar_dist_mm[b_prev] = float(dist_mm)
+                    self.polar_dist_mm[b_prev] = smoothed_d
                 if now - self.polar_updated_at[b_next] > 0.15:
-                    self.polar_dist_mm[b_next] = float(dist_mm)
+                    self.polar_dist_mm[b_next] = smoothed_d
+                bb_prev = (body_bucket - 1) % 360
+                bb_next = (body_bucket + 1) % 360
+                if now - self.body_polar_updated_at[bb_prev] > 0.15:
+                    self.body_polar_dist_mm[bb_prev] = smoothed_d
+                if now - self.body_polar_updated_at[bb_next] > 0.15:
+                    self.body_polar_dist_mm[bb_next] = smoothed_d
 
     def reset_map(self):
         self.polar_dist_mm.fill(float(self.max_range_mm))
@@ -284,30 +300,60 @@ class SLAMMapper:
         # Kim quét Radar xoay 300 độ/giây
         self.sweep_angle_deg = (self.sweep_angle_deg + 300.0 * dt) % 360.0
 
-        # Tự động giải phóng các góc mà vật cản đã dời đi sau 1.2 giây để biên mở rộng ra ngay lập tức
-        stale_mask = (now - self.polar_updated_at) > 1.2
-        self.polar_dist_mm[stale_mask] = float(self.max_range_mm)
+        # Giải phóng các tia cũ dựa theo mốc quét cuối cùng (last_hw_scan_time) thay vì đồng hồ thực:
+        # khi mạng lag hoặc ESP32-S3 quét BLE/FTM bị khựng 1-5s, toàn bộ bản đồ vẫn giữ ổn định, không bị chớp xóa trắng!
+        if self.last_hw_scan_time > 0:
+            if (now - self.last_hw_scan_time) > 6.0:
+                self.body_polar_dist_mm.fill(float(self.max_range_mm))
+                self.body_polar_updated_at.fill(0.0)
+            else:
+                stale_body_mask = (self.body_polar_updated_at > 0) & (
+                    (self.last_hw_scan_time - self.body_polar_updated_at) > 1.8
+                )
+                self.body_polar_dist_mm[stale_body_mask] = float(self.max_range_mm)
 
         vis_map = np.full((self.map_size, self.map_size, 3), (28, 34, 40), dtype=np.uint8)
-        center_x, center_y = self.map_size // 2, self.map_size // 2
-        rx = int(center_x + self.robot_x_mm * self.scale)
-        ry = int(center_y + self.robot_y_mm * self.scale)
+        # Tâm bản đồ chính là vị trí đặt YDLidar X2 (góc đầu xe bên phải), khóa chế độ Heading-Up
+        lx, ly = self.map_size // 2, self.map_size // 2
 
-        # 1. Tính đa giác Đường Biên Radar 360 độ từ dữ liệu thực của Lidar
+        # Nội suy lấp khe hở nhỏ 1-2 độ trên bản sao hiển thị để đường tường không bắn tia gai nhấp nháy
+        max_valid = self.max_range_mm * 0.96
+        render_dists = self.body_polar_dist_mm.copy()
+        for deg in range(360):
+            if render_dists[deg] >= max_valid:
+                d_left = None
+                for step in (-1, -2):
+                    val = float(self.body_polar_dist_mm[(deg + step) % 360])
+                    if val < max_valid:
+                        d_left = val
+                        break
+                d_right = None
+                for step in (1, 2):
+                    val = float(self.body_polar_dist_mm[(deg + step) % 360])
+                    if val < max_valid:
+                        d_right = val
+                        break
+                if d_left is not None and d_right is not None and abs(d_left - d_right) < 350.0:
+                    render_dists[deg] = 0.5 * (d_left + d_right)
+
+        # 1. Tính đa giác Đường Biên Radar 360 độ theo hệ tọa độ thân xe
         contour_pts = []
         obstacle_pts = []
         obstacle_count = 0
 
         for deg in range(360):
-            d_mm = float(self.polar_dist_mm[deg])
             rad = math.radians(deg - 90.0)
-            px = int(rx + d_mm * self.scale * math.cos(rad))
-            py = int(ry + d_mm * self.scale * math.sin(rad))
+            d_disp = float(render_dists[deg])
+            px = int(lx + d_disp * self.scale * math.cos(rad))
+            py = int(ly + d_disp * self.scale * math.sin(rad))
             contour_pts.append([px, py])
 
-            if d_mm < self.max_range_mm * 0.96:
+            d_real = float(self.body_polar_dist_mm[deg])
+            if d_real < max_valid:
                 obstacle_count += 1
-                obstacle_pts.append((px, py))
+                rx_pt = int(lx + d_real * self.scale * math.cos(rad))
+                ry_pt = int(ly + d_real * self.scale * math.sin(rad))
+                obstacle_pts.append((rx_pt, ry_pt))
 
         if len(contour_pts) == 360:
             poly_arr = np.array([contour_pts], dtype=np.int32)
@@ -316,70 +362,70 @@ class SLAMMapper:
             cv2.addWeighted(overlay, 0.45, vis_map, 0.55, 0, vis_map)
             cv2.polylines(vis_map, poly_arr, True, (180, 240, 100), 1, cv2.LINE_AA)
 
-        # 2. Vẽ lưới góc 30 độ và các vòng tròn khoảng cách (1m -> 6m)
+        # 2. Vẽ lưới góc 30 độ và các vòng tròn khoảng cách (1m -> 5m) đồng tâm tại Lidar (lx, ly)
         for deg_line in range(0, 360, 30):
             rad_l = math.radians(deg_line - 90.0)
-            lx = int(center_x + (self.map_size // 2) * math.cos(rad_l))
-            ly = int(center_y + (self.map_size // 2) * math.sin(rad_l))
-            cv2.line(vis_map, (center_x, center_y), (lx, ly), (50, 60, 70), 1)
+            gx = int(lx + (self.map_size // 2) * math.cos(rad_l))
+            gy = int(ly + (self.map_size // 2) * math.sin(rad_l))
+            cv2.line(vis_map, (lx, ly), (gx, gy), (50, 60, 70), 1)
 
         for r_meter in range(1, int(self.max_range_mm // 1000) + 1):
             r_pix = int(r_meter * 1000 * self.scale)
-            cv2.circle(vis_map, (rx, ry), r_pix, (85, 105, 115), 1, cv2.LINE_AA)
-            cv2.putText(vis_map, f"{r_meter}m", (rx + 4, ry - r_pix + 13),
+            cv2.circle(vis_map, (lx, ly), r_pix, (85, 105, 115), 1, cv2.LINE_AA)
+            cv2.putText(vis_map, f"{r_meter}m", (lx + 4, ly - r_pix + 13),
                         cv2.FONT_HERSHEY_SIMPLEX, 0.38, (160, 190, 200), 1, cv2.LINE_AA)
 
-        # 3. Vẽ các điểm Vật Cản thực tế từ tia Laser YDLidar X2 (màu đỏ tươi, đã bỏ chấm vàng ảo)
+        # 3. Vẽ các điểm Vật Cản thực tế từ tia Laser YDLidar X2 (màu đỏ tươi)
         for (px, py) in obstacle_pts:
             if 0 <= px < self.map_size and 0 <= py < self.map_size:
                 cv2.circle(vis_map, (px, py), 3, (0, 50, 255), -1, cv2.LINE_AA)
 
-        # 4. Kim quét Radar xoay 360 độ
+        # 4. Kim quét Radar xoay 360 độ từ tâm Lidar
         sweep_rad = math.radians(self.sweep_angle_deg - 90.0)
-        sx = int(rx + (self.map_size * 0.48) * math.cos(sweep_rad))
-        sy = int(ry + (self.map_size * 0.48) * math.sin(sweep_rad))
-        cv2.line(vis_map, (rx, ry), (sx, sy), (0, 255, 120), 2, cv2.LINE_AA)
+        sx = int(lx + (self.map_size * 0.48) * math.cos(sweep_rad))
+        sy = int(ly + (self.map_size * 0.48) * math.sin(sweep_rad))
+        cv2.line(vis_map, (lx, ly), (sx, sy), (0, 255, 120), 2, cv2.LINE_AA)
 
-        # 4b. Vẽ vòng tròn Vùng Kho Di Động bán kính 3.0m từ Trạm Định Vị ESP32-S3 (Wi-Fi FTM + BLE)
+        # 4b. Vẽ vòng cự ly Trạm Định Vị Kho ESP32-S3 đồng tâm xe (không trôi khỏi khung bản đồ)
         beacon_active = (now - self.last_beacon_time) < 6.0 and self.beacon_dist_cm > 0
-        if beacon_active and self.zone_center_mm is not None:
-            zcx = int(center_x + self.zone_center_mm[0] * self.scale)
-            zcy = int(center_y + self.zone_center_mm[1] * self.scale)
-            zr_pix = int((self.zone_radius_cm * 10.0) * self.scale)
+        if beacon_active:
+            br_pix = min(int((self.beacon_dist_cm * 10.0) * self.scale), (self.map_size // 2) - 8)
             zone_col = (0, 255, 220) if self.beacon_in_zone else (0, 180, 255)
-            cv2.circle(vis_map, (zcx, zcy), zr_pix, zone_col, 2, cv2.LINE_AA)
-            cv2.circle(vis_map, (zcx, zcy), 5, zone_col, -1, cv2.LINE_AA)
-            cv2.putText(vis_map, f"KHO Z{self.beacon_zone_id} (3m)", (zcx + 8, zcy - 6),
-                        cv2.FONT_HERSHEY_SIMPLEX, 0.40, zone_col, 1, cv2.LINE_AA)
+            if br_pix > 10:
+                cv2.circle(vis_map, (lx, ly), br_pix, zone_col, 1, cv2.LINE_AA)
+                cv2.putText(vis_map, f"Z{self.beacon_zone_id}: {self.beacon_dist_cm/100:.2f}m",
+                            (lx + 6, max(66, ly - br_pix + 14)),
+                            cv2.FONT_HERSHEY_SIMPLEX, 0.38, zone_col, 1, cv2.LINE_AA)
 
-        # 5. Vẽ quỹ đạo & vị trí xe AGV
-        if len(self.trajectory) > 1:
-            pts = []
-            for tx_mm, ty_mm in self.trajectory:
-                tx = int(center_x + tx_mm * self.scale)
-                ty = int(center_y + ty_mm * self.scale)
-                pts.append([tx, ty])
-            pts_arr = np.array(pts, dtype=np.int32)
-            cv2.polylines(vis_map, [pts_arr], False, (255, 160, 0), 2, cv2.LINE_AA)
+        # 5. Vẽ khung chữ nhật thân xe AGV theo đúng tỷ lệ 25x35cm (Lidar đặt ở góc đầu xe bên phải)
+        x_right = int(round(lx + self.lidar_inset_right_mm * self.scale))
+        x_left = int(round(lx - (self.car_width_mm - self.lidar_inset_right_mm) * self.scale))
+        y_front = int(round(ly - self.lidar_inset_front_mm * self.scale))
+        y_rear = int(round(ly + (self.car_length_mm - self.lidar_inset_front_mm) * self.scale))
 
-        robot_color = (255, 0, 255) if self.gripper_active else (0, 230, 80)
-        cv2.circle(vis_map, (rx, ry), 8, robot_color, -1, cv2.LINE_AA)
-        cv2.circle(vis_map, (rx, ry), 9, (255, 255, 255), 1, cv2.LINE_AA)
+        car_fill = (180, 50, 200) if self.gripper_active else (40, 150, 60)
+        car_overlay = vis_map.copy()
+        cv2.rectangle(car_overlay, (x_left, y_front), (x_right, y_rear), car_fill, -1)
+        cv2.addWeighted(car_overlay, 0.55, vis_map, 0.45, 0, vis_map)
+        cv2.rectangle(vis_map, (x_left, y_front), (x_right, y_rear), (255, 255, 255), 1, cv2.LINE_AA)
+        # Tô sáng cạnh cản trước đầu xe
+        cv2.line(vis_map, (x_left, y_front), (x_right, y_front), (0, 255, 180), 2, cv2.LINE_AA)
 
-        head_rad = math.radians(self.robot_theta_deg - 90.0)
-        hx = int(rx + 28 * math.cos(head_rad))
-        hy = int(ry + 28 * math.sin(head_rad))
-        cv2.arrowedLine(vis_map, (rx, ry), (hx, hy), (100, 255, 100), 2, cv2.LINE_AA, tipLength=0.35)
+        # Điểm đặt YDLidar X2 (góc đầu xe bên phải) & mũi tên chỉ hướng tiến thẳng (0°) từ Lidar
+        cv2.circle(vis_map, (lx, ly), 3, (0, 255, 120), -1, cv2.LINE_AA)
+        cv2.circle(vis_map, (lx, ly), 4, (255, 255, 255), 1, cv2.LINE_AA)
+        cv2.arrowedLine(vis_map, (lx, ly), (lx, ly - 28), (100, 255, 100), 2, cv2.LINE_AA, tipLength=0.35)
 
-        # Vẽ chùm tia Cảm biến Siêu âm HC-SR05 phía trước mũi xe nếu đang nhận tín hiệu
+        # Vẽ chùm tia Cảm biến Siêu âm HC-SR05 từ chính giữa cản trước xe
         us_active = (now - self.last_ultrasonic_time) < 2.5 and self.ultrasonic_mm > 0
         if us_active:
+            front_mid_x = (x_left + x_right) // 2
+            front_mid_y = y_front
             us_dist_pix = min(int(self.ultrasonic_mm * self.scale), self.map_size // 2)
-            ux = int(rx + us_dist_pix * math.cos(head_rad))
-            uy = int(ry + us_dist_pix * math.sin(head_rad))
-            us_color = (0, 0, 255) if self.ultrasonic_mm <= 200 else (0, 220, 255)
-            cv2.line(vis_map, (rx, ry), (ux, uy), us_color, 2, cv2.LINE_AA)
-            cv2.circle(vis_map, (ux, uy), 4, us_color, -1, cv2.LINE_AA)
+            uy = max(0, front_mid_y - us_dist_pix)
+            us_color = (0, 0, 255) if self.ultrasonic_mm <= 300 else (0, 220, 255)
+            cv2.line(vis_map, (front_mid_x, front_mid_y), (front_mid_x, uy), us_color, 2, cv2.LINE_AA)
+            cv2.circle(vis_map, (front_mid_x, uy), 4, us_color, -1, cv2.LINE_AA)
 
         # 6. Thanh trạng thái HUD báo rõ ràng đã nhận được tia Laser từ dây TX của Lidar hay chưa
         hw_active = (now - self.last_hw_scan_time) < 3.0
@@ -401,7 +447,7 @@ class SLAMMapper:
 
         us_str = f" | SieuAm: {self.ultrasonic_mm/10:.1f}cm" if us_active else ""
         if beacon_active:
-            b_tag = "TRONG 3m" if self.beacon_in_zone else "NGOAI 3m"
+            b_tag = "TRONG 1m" if self.beacon_in_zone else "NGOAI 1m"
             b_str = f" | Z{self.beacon_zone_id}:{self.beacon_dist_cm/100:.2f}m({b_tag})"
         else:
             b_str = ""

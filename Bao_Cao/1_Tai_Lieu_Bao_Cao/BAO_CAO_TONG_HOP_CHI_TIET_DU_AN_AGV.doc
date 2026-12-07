@@ -1,0 +1,1052 @@
+<html xmlns:v="urn:schemas-microsoft-com:vml"
+xmlns:o="urn:schemas-microsoft-com:office:office"
+xmlns:w="urn:schemas-microsoft-com:office:word"
+xmlns="http://www.w3.org/TR/REC-html40">
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<meta name="ProgId" content="Word.Document">
+<meta name="Generator" content="Microsoft Word 15">
+<title>Báo Cáo Đồ Án 1 - Xe Tự Hành AGV</title>
+<!--[if gte mso 9]>
+<xml>
+  <w:WordDocument>
+    <w:View>Print</w:View>
+    <w:Zoom>100</w:Zoom>
+    <w:DoNotOptimizeForBrowser/>
+  </w:WordDocument>
+</xml>
+<![endif]-->
+<style>
+  @page WordSectionCover {
+    size: 21.0cm 29.7cm;
+    margin: 1.6cm 1.6cm 1.6cm 1.8cm;
+    mso-header-margin: 1.0cm;
+    mso-footer-margin: 0.9cm;
+    mso-footer: f1;
+    mso-page-number-format: lower-roman;
+  }
+  @page WordSectionFront {
+    size: 21.0cm 29.7cm;
+    margin: 2.0cm 2.0cm 2.0cm 3.0cm;
+    mso-header-margin: 1.2cm;
+    mso-footer-margin: 1.2cm;
+    mso-footer: f1;
+    mso-page-number-format: lower-roman;
+  }
+  @page WordSectionBody {
+    size: 21.0cm 29.7cm;
+    margin: 2.0cm 2.0cm 2.0cm 3.0cm;
+    mso-header-margin: 1.2cm;
+    mso-footer-margin: 1.2cm;
+    mso-footer: f2;
+    mso-page-number-start: 1;
+    mso-page-number-format: decimal;
+  }
+
+  div.WordSectionCover { page: WordSectionCover; }
+  div.WordSectionFront { page: WordSectionFront; }
+  div.WordSectionBody { page: WordSectionBody; }
+
+  body {
+    font-family: "Times New Roman", serif;
+    font-size: 13pt;
+    line-height: 150%;
+    color: #000000;
+  }
+
+  /* Footer đánh số trang góc dưới phải */
+  p.MsoFooter {
+    margin: 0;
+    font-family: "Times New Roman", serif;
+    font-size: 11pt;
+    text-align: right;
+  }
+
+  /* Trang bìa thuần túy theo mẫu Đồ án 1 UNETI */
+  .cover-page {
+    padding: 12pt 8pt 12pt 8pt;
+  }
+  .cover-header-tbl {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 85pt;
+  }
+  .cov-org {
+    font-size: 12.5pt;
+    font-weight: bold;
+    line-height: 1.35;
+    color: #000000;
+  }
+  .cover-type {
+    text-align: center;
+    font-size: 18pt;
+    font-weight: bold;
+    line-height: 1.4;
+    color: #000000;
+  }
+  .cover-course {
+    text-align: center;
+    font-size: 17pt;
+    font-weight: bold;
+    line-height: 1.4;
+    margin-bottom: 36pt;
+    color: #000000;
+  }
+  .cover-topic {
+    text-align: center;
+    font-size: 14pt;
+    line-height: 1.5;
+    margin: 0 6pt 48pt 6pt;
+    color: #000000;
+  }
+  .topic-label {
+    font-weight: bold;
+    font-style: italic;
+    text-decoration: underline;
+  }
+  .topic-text {
+    font-weight: bold;
+  }
+  .cover-info-tbl {
+    width: 82%;
+    margin: 0 auto 120pt auto;
+    border-collapse: collapse;
+    font-size: 13.5pt;
+    line-height: 1.5;
+  }
+  .cover-info-tbl td {
+    padding: 3pt 4pt;
+    border: none;
+  }
+  .cover-bottom {
+    text-align: center;
+    font-size: 13pt;
+    font-weight: bold;
+    margin-top: 24pt;
+  }
+
+  /* Tiêu đề trang đầu & Chương chuẩn mẫu */
+  h2.front-title {
+    text-align: center;
+    font-size: 14pt;
+    font-weight: bold;
+    text-transform: uppercase;
+    color: #000000;
+    margin-top: 4pt;
+    margin-bottom: 14pt;
+    page-break-after: avoid;
+  }
+  h2.page-break {
+    page-break-before: always;
+  }
+  h2.chapter-title {
+    text-align: center;
+    font-size: 14pt;
+    font-weight: bold;
+    text-transform: uppercase;
+    color: #000000;
+    margin-top: 4pt;
+    margin-bottom: 12pt;
+    page-break-before: always;
+    page-break-after: avoid;
+  }
+  h3.sec2-title {
+    text-align: left;
+    font-size: 13pt;
+    font-weight: bold;
+    font-style: normal;
+    color: #000000;
+    margin-top: 12pt;
+    margin-bottom: 6pt;
+    page-break-after: avoid;
+  }
+  h4.sec3-title {
+    text-align: left;
+    font-size: 13pt;
+    font-weight: bold;
+    font-style: italic;
+    color: #000000;
+    margin-top: 8pt;
+    margin-bottom: 4pt;
+    page-break-after: avoid;
+  }
+
+  /* Văn bản chính: Times New Roman 13pt, giãn dòng 1.5, căn đều, thụt đầu dòng */
+  p.body-p {
+    font-size: 13pt;
+    line-height: 150%;
+    text-align: justify;
+    text-indent: 1.27cm;
+    margin-top: 0;
+    margin-bottom: 6pt;
+  }
+  p.ref-item {
+    font-size: 13pt;
+    line-height: 150%;
+    text-align: justify;
+    margin-top: 0;
+    margin-bottom: 6pt;
+    padding-left: 0.8cm;
+    text-indent: -0.8cm;
+  }
+  ul, ol {
+    margin-top: 2pt;
+    margin-bottom: 6pt;
+    padding-left: 1.4cm;
+  }
+  li {
+    font-size: 13pt;
+    line-height: 150%;
+    text-align: justify;
+    margin-bottom: 3pt;
+  }
+
+  /* Mục lục & danh mục */
+  .toc-hint {
+    text-align: center;
+    font-size: 11.5pt;
+    margin-bottom: 10pt;
+  }
+  p.toc-l1 {
+    font-size: 12.5pt;
+    line-height: 1.4;
+    margin: 4pt 0 2pt 0;
+  }
+  p.toc-l2 {
+    font-size: 12pt;
+    line-height: 1.35;
+    margin: 1.5pt 0 1.5pt 0.7cm;
+  }
+  p.toc-l3 {
+    font-size: 11.5pt;
+    line-height: 1.3;
+    margin: 1pt 0 1pt 1.4cm;
+  }
+  p.front-item {
+    font-size: 12.5pt;
+    line-height: 145%;
+    margin: 3pt 0;
+  }
+
+  /* Bảng biểu chuẩn đồ án */
+  p.tbl-caption {
+    text-align: center;
+    font-size: 12pt;
+    font-weight: bold;
+    margin-top: 10pt;
+    margin-bottom: 4pt;
+    page-break-after: avoid;
+  }
+  table.data-table {
+    border-collapse: collapse;
+    width: 100%;
+    margin: 0 0 10pt 0;
+    font-size: 11.5pt;
+    line-height: 130%;
+  }
+  table.data-table th, table.data-table td {
+    border: 0.75pt solid #000000;
+    padding: 4.5pt 6pt;
+    vertical-align: top;
+  }
+  table.data-table th {
+    background-color: #e6e6e6;
+    color: #000000;
+    font-weight: bold;
+  }
+
+  /* Hình ảnh & Chú thích hình */
+  .img-wrap {
+    text-align: center;
+    margin-top: 10pt;
+    margin-bottom: 4pt;
+  }
+  p.fig-caption {
+    text-align: center;
+    font-size: 12pt;
+    font-style: italic;
+    margin-top: 3pt;
+    margin-bottom: 10pt;
+    page-break-before: avoid;
+  }
+
+  /* Code & ASCII */
+  code {
+    font-family: "Consolas", "Courier New", monospace;
+    font-size: 10.5pt;
+    background-color: #f3f4f6;
+    padding: 0.5pt 2.5pt;
+  }
+  pre.code-block, pre.ascii-art {
+    font-family: "Consolas", "Courier New", monospace;
+    font-size: 9.5pt;
+    line-height: 125%;
+    background-color: #f8f9fa;
+    border: 0.75pt solid #4b5563;
+    padding: 7pt 9pt;
+    margin: 6pt 0;
+    white-space: pre-wrap;
+    word-wrap: break-word;
+  }
+  pre.ascii-art {
+    font-size: 8.8pt;
+    line-height: 120%;
+  }
+
+  /* Khung chú ý & Công thức */
+  .callout {
+    background-color: #f4f6f9;
+    border-left: 3pt solid #000000;
+    border-top: 0.5pt solid #666666;
+    border-right: 0.5pt solid #666666;
+    border-bottom: 0.5pt solid #666666;
+    padding: 7pt 10pt;
+    margin: 8pt 0;
+    font-size: 12pt;
+    line-height: 140%;
+  }
+  .math-inline {
+    font-family: "Cambria Math", "Times New Roman", serif;
+    font-style: italic;
+  }
+  .math-text {
+    font-style: normal;
+  }
+  .math-block {
+    font-family: "Cambria Math", "Times New Roman", serif;
+    font-style: italic;
+    text-align: center;
+    margin: 6pt 0;
+    font-size: 12.5pt;
+  }
+
+  /* Sơ đồ khối chuyển đổi từ Mermaid */
+  .diagram-box {
+    border: 0.75pt solid #000000;
+    background-color: #ffffff;
+    padding: 7pt;
+    margin: 8pt 0 2pt 0;
+  }
+  table.diag-table, table.diag-inner, table.diag-flow {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 10.5pt;
+    line-height: 125%;
+  }
+  .diag-tier {
+    border: 0.75pt solid #000000;
+    background-color: #f7f7f7;
+    padding: 5pt;
+  }
+  .tier-hd {
+    font-weight: bold;
+    margin-bottom: 4pt;
+    font-size: 10.5pt;
+  }
+  .node-box {
+    border: 0.75pt solid #000000;
+    background-color: #ffffff;
+    padding: 4pt 5pt;
+    text-align: center;
+  }
+  .arrow-cell {
+    text-align: center;
+    vertical-align: middle;
+    font-weight: bold;
+    padding: 2pt;
+  }
+  .diag-arrow {
+    text-align: center;
+    padding: 3pt;
+    font-size: 10pt;
+  }
+  .small-note {
+    font-size: 9.5pt;
+  }
+  .flow-step {
+    border: 0.75pt solid #000000;
+    background-color: #ffffff;
+    padding: 4pt 7pt;
+    text-align: center;
+  }
+  .flow-arrow {
+    text-align: center;
+    font-weight: bold;
+    padding: 2pt;
+    font-size: 11pt;
+  }
+  .flow-branch {
+    border: 0.75pt solid #000000;
+    padding: 5pt;
+    vertical-align: top;
+    text-align: left;
+    background-color: #fafafa;
+  }
+  .state-cell {
+    border: 0.75pt solid #000000;
+    background-color: #ffffff;
+    padding: 4pt;
+    text-align: center;
+    width: 22%;
+  }
+  .callout-note {
+    border: 0.75pt dashed #333333;
+    background-color: #f9f9f9;
+    padding: 4pt 6pt;
+    font-size: 10pt;
+  }
+</style>
+</head>
+<body>
+
+
+<div class="WordSectionCover">
+  <div class="cover-page">
+    <table class="cover-header-tbl">
+      <tr>
+        <td style="width:54%; text-align:center; vertical-align:top;">
+          <div class="cov-org">BỘ CÔNG THƯƠNG</div>
+          <div class="cov-org">TRƯỜNG ĐẠI HỌC KINH TẾ -</div>
+          <div class="cov-org">KỸ THUẬT CÔNG NGHIỆP</div>
+        </td>
+        <td style="width:46%; text-align:center; vertical-align:top;">
+          <div class="cov-org">KHOA ĐIỆN TỬ VÀ</div>
+          <div class="cov-org">KỸ THUẬT MÁY TÍNH</div>
+        </td>
+      </tr>
+    </table>
+
+    <div class="cover-type">BÁO CÁO</div>
+    <div class="cover-course">ĐỒ ÁN 1 – ĐỒ ÁN CƠ SỞ</div>
+
+    <div class="cover-topic">
+      <span class="topic-label">Tên đề tài:</span>
+      <span class="topic-text">NGHIÊN CỨU, THIẾT KẾ VÀ CHẾ TẠO XE TỰ HÀNH AGV 4 BÁNH MECANUM TÍCH HỢP ĐIỀU HƯỚNG SLAM LIDAR 2D, THỊ GIÁC AI YOLOV8 VÀ CÁNH TAY ROBOT BỐC XẾP HÀNG</span>
+    </div>
+
+    <table class="cover-info-tbl">
+      <tr>
+        <td style="width:42%; font-weight:bold;">Giảng viên:</td>
+        <td style="width:58%; font-weight:bold;">Trần Quang Bách</td>
+      </tr>
+      <tr>
+        <td style="font-weight:bold; vertical-align:top; padding-top:10pt;">Sinh viên thực hiện:</td>
+        <td style="font-weight:bold; padding-top:10pt; line-height:1.65;">
+          Hà Nghĩa Kiên Cường<br/>
+          ...<br/>
+          ...
+        </td>
+      </tr>
+    </table>
+
+    <div class="cover-bottom">HÀ NỘI – 2026</div>
+  </div>
+</div>
+
+
+<br clear="all" style="page-break-before:always; mso-break-type:section-break"/>
+
+
+<div class="WordSectionFront">
+  <h2 class="front-title">MỤC LỤC</h2>
+  <p class="toc-hint"><i>(Ghi chú: Toàn bộ các mục dưới đây đã được tổng hợp đầy đủ từ báo cáo thiết kế, tài liệu bàn giao và các module cố định của dự án.)</i></p>
+  <div class="toc-box">
+    <p class="toc-l1"><b>LỜI NÓI ĐẦU</b></p><p class="toc-l1"><b>CHƯƠNG 1: TỔNG QUAN KIẾN TRÚC TOÀN HỆ THỐNG XE TỰ HÀNH AGV</b></p><p class="toc-l2">1.1. Sơ đồ khối kiến trúc phân tán 3 tầng hệ thống</p><p class="toc-l2">1.2. 4 Luồng dữ liệu thời gian thực (Real-time Pipeline)</p><p class="toc-l2">1.3. Bảng tổng hợp các công nghệ cốt lõi toàn diện</p><p class="toc-l2">1.4. Giao diện dữ liệu cảm biến toàn cục &amp; Bộ lệnh điều khiển động học chuẩn hóa</p><p class="toc-l3"><i>A. Dữ liệu Radar Laser 2D (slam_mapper)</i></p><p class="toc-l3"><i>B. Dữ liệu Thị giác Máy tính (vision_ai)</i></p><p class="toc-l3"><i>C. Bộ lệnh điều khiển động học &amp; cơ cấu chấp hành</i></p><p class="toc-l1"><b>CHƯƠNG 2: PHÂN TÍCH KỸ THUẬT 3 PHÂN HỆ CỐT LÕI (KIẾN TRÚC, GIAO THỨC &amp; NGUYÊN LÝ)</b></p><p class="toc-l2">2.1. Phân hệ 1 — Thị giác Máy tính &amp; Truyền hình ảnh (AI-Thinker ESP32-CAM + OV2640)</p><p class="toc-l3"><i>2.1.1. Đặc tính phần cứng &amp; sơ đồ chân chuẩn AI-Thinker OV2640</i></p><p class="toc-l3"><i>2.1.2. 6 Công nghệ cốt lõi trên phân hệ thị giác</i></p><p class="toc-l2">2.2. Phân hệ 2 — Cảm biến Laser 2D YDLidar X2 &amp; Động học AGV (ESP32-S3)</p><p class="toc-l3"><i>2.2.1. Nguyên lý &amp; thông số kỹ thuật YDLidar X2</i></p><p class="toc-l3"><i>2.2.2. Các công nghệ cốt lõi trên phân hệ LiDAR &amp; Động học</i></p><p class="toc-l2">2.3. Phân hệ 3 — Cấu hình Wi-Fi Thông minh, Đồng bộ P2P &amp; Bảo mật</p><p class="toc-l3"><i>2.3.1. Bài toán thực tế &amp; giải pháp Flash NVS</i></p><p class="toc-l3"><i>2.3.2. Captive Portal DNS Cổng 53 tự bung cửa sổ</i></p><p class="toc-l3"><i>2.3.3. Đồng bộ kép P2P 1-chạm &amp; Xóa Wi-Fi 2 phương thức</i></p><p class="toc-l1"><b>CHƯƠNG 3: THIẾT KẾ CƠ KHÍ, KHUNG XE, BẢN VẼ 2D/3D CAD &amp; GIA CÔNG</b></p><p class="toc-l2">3.1. Kiến trúc xe tải đầu vuông (Cab-Over Truck AGV) &amp; Kết cấu vật liệu lai</p><p class="toc-l3"><i>Giải pháp phân bổ vật liệu tối ưu tải trọng (Hybrid Chassis)</i></p><p class="toc-l2">3.2. Sơ đồ bố trí hình học tổng thể (Top View &amp; Side Elevation View)</p><p class="toc-l3"><i>3.2.1. Bản vẽ mặt bằng nhìn từ trên xuống (Top View)</i></p><p class="toc-l3"><i>3.2.2. Bản vẽ mặt cắt dọc nhìn ngang (Side Elevation View)</i></p><p class="toc-l2">3.3. Bảng thông số kích thước chi tiết toàn bộ thân xe (17 hạng mục)</p><p class="toc-l2">3.4. Bảng kê kích thước cắt thanh sắt V lỗ (V25 × 25 × 2 mm)</p><p class="toc-l2">3.5. Tọa độ định vị cảm biến, cánh tay Robot, khoang gầm &amp; quy tắc bánh Mecanum</p><p class="toc-l3"><i>3.5.1. Cụm Cánh Tay Robot 3 Bậc Tự Do + Mâm Xoay Bi Sắt + Camera Eye-in-Hand</i></p><p class="toc-l3"><i>3.5.2. Cảm biến Quét Laser 360° YDLidar X2 (Trên nóc Cabin)</i></p><p class="toc-l3"><i>3.5.3. Cảm biến Siêu âm HC-SR05 (Mặt trước Cabin)</i></p><p class="toc-l3"><i>3.5.4. Khoang gầm kỹ thuật &amp; Quy tắc lắp 4 bánh Mecanum chữ X</i></p><p class="toc-l2">3.6. Hồ sơ bản vẽ 3D CAD (Autodesk Inventor 2027, SolidWorks, OpenSCAD, Three.js)</p><p class="toc-l1"><b>CHƯƠNG 4: THIẾT KẾ PHẦN CỨNG, SƠ ĐỒ NGUYÊN LÝ, ĐI DÂY &amp; GIA CÔNG PCB (ALTIUM DESIGNER)</b></p><p class="toc-l2">4.1. Tổng quan kiến trúc phần cứng 5 khối</p><p class="toc-l2">4.2. Thiết kế nguồn xung Buck DC-DC chống sụt áp (Brownout) &amp; bảo vệ phần cứng</p><p class="toc-l2">4.3. Toàn bộ 8 bảng kết nối chi tiết linh kiện (Bản cập nhật 18/11/2026)</p><p class="toc-l3"><i>4.3.1. Bảng 1 — Sơ đồ chân vi điều khiển trung tâm ESP32-S3-DevKitC-1 (U3)</i></p><p class="toc-l3"><i>4.3.2. Bảng 2 — Driver TB6612FNG #1 (U2 — Cụm Động Cơ Trước: M1 &amp; M2)</i></p><p class="toc-l3"><i>4.3.3. Bảng 3 — Driver TB6612FNG #2 (U4 — Cụm Động Cơ Sau: M3 &amp; M4)</i></p><p class="toc-l3"><i>4.3.4. Bảng 4 — 2 Module Hạ Áp DC-DC Buck LM2596 (PS1 &amp; PS2)</i></p><p class="toc-l3"><i>4.3.5. Bảng 5 — Module Mở Rộng 16 Kênh PWM PCA9685 (U1)</i></p><p class="toc-l3"><i>4.3.6. Bảng 6 — Cảm biến Siêu âm HC-SR05 / HY-SRF05 (JP1)</i></p><p class="toc-l3"><i>4.3.7. Bảng 7 — Cảm biến Laser 2D YDLidar X2 (P1 - Lida-x2)</i></p><p class="toc-l3"><i>4.3.8. Bảng 8 — Cảm biến Góc Từ 360° AS5600 (P2 - Header 4 Chân 2.54 mm) &amp; Lưu ý đấu nối ESP32-CAM</i></p><p class="toc-l2">4.4. File khai báo chân phần cứng cố định (PinMap_AGV.h)</p><p class="toc-l2">4.5. Lưu ý sống còn về GPIO35 / GPIO36 &amp; tắt PSRAM khi nạp code ESP32-S3</p><p class="toc-l2">4.6. Hồ sơ đặt gia công PCB thực tế &amp; Kết quả kiểm tra Altium DRC</p><p class="toc-l3"><i>4.6.1. Thông số đặt gia công mạch in thực tế (yeu-cau-bao-gia-pcb.txt &amp; In_PCB/)</i></p><p class="toc-l3"><i>4.6.2. Báo cáo kiểm tra quy tắc thiết kế Altium DRC (Design Rule Check - PCB1.html, 19/11/2026 02:32:08 AM)</i></p><p class="toc-l1"><b>CHƯƠNG 5: DỮ LIỆU HUẤN LUYỆN &amp; KẾT QUẢ MÔ HÌNH AI</b></p><p class="toc-l2">5.1. Kho dữ liệu ảnh sạch thu thập cho YOLOv8 (data/dataset_thung_hang/)</p><p class="toc-l2">5.2. Cấu hình &amp; siêu tham số huấn luyện mô hình train_advanced (args.yaml)</p><p class="toc-l2">5.3. Kết quả định lượng theo các mốc Epoch (results.csv) &amp; biểu đồ đánh giá</p><p class="toc-l2">5.4. Dữ liệu thực nghiệm Imitation Learning &amp; hiệu chuẩn định vị BLE Beacon</p><p class="toc-l1"><b>CHƯƠNG 6: BÁO CÁO MÃ NGUỒN CHI TIẾT CÁC MODULE CỐ ĐỊNH (KHÔNG CẦN SỬA CODE)</b></p><p class="toc-l2">6.1. Nhóm Mã Nguồn Vẽ &amp; Dựng Hình CAD 2D/3D Tự Động (Cố định)</p><p class="toc-l3"><i>6.1.1. Mô hình tham số OpenSCAD — Bao_Cao/2_Thiet_Ke_3D_CAD/Thiet_Ke_AGV_3D.scad (122 dòng)</i></p><p class="toc-l3"><i>6.1.2. Hệ thống COM Automation &amp; Macro VBA dựng 3D Autodesk Inventor 2027</i></p><p class="toc-l3"><i>6.1.3. Trình xem CAD 3D tương tác Three.js — Bao_Cao/2_Thiet_Ke_3D_CAD/Thiet_Ke_3D_AGV.html (1682 dòng)</i></p><p class="toc-l3"><i>6.1.4. Bản vẽ phác thảo 2D SVG &amp; bảng phôi — Bao_Cao/1_Tai_Lieu_Bao_Cao/Ban_Ve_Phac_Thao_2D_Khung_Xe_AGV.html (363 dòng)</i></p><p class="toc-l2">6.2. Module AI Tự Động Tìm Đường — src/pathfinding_ai.py (498 dòng)</p><p class="toc-l3"><i>6.2.1. Cấu trúc 4 lớp (Class) và thông số kỹ thuật</i></p><p class="toc-l3"><i>6.2.2. Công thức điều khiển bám đường &amp; Sơ đồ luồng PathfindingAI</i></p><p class="toc-l2">6.3. Module AI Tự Động Cập Cảng Bốc Xếp — src/docking_ai.py (299 dòng)</p><p class="toc-l3"><i>6.3.1. Tham số cấu hình cốt lõi của DockingAI</i></p><p class="toc-l3"><i>6.3.2. Máy trạng thái 6 bước (State Machine)</i></p><p class="toc-l2">6.4. Script CLI Huấn Luyện AI Tự Lái — src/train_nav_ai.py (57 dòng)</p><p class="toc-l2">6.5. Hạ tầng Cloudflare Tunnel &amp; Đồng bộ ntfy.sh — src/run_tunnel_sync.py (56 dòng)</p><p class="toc-l2">6.6. Công cụ đóng gói Update &amp; Đồng bộ Git 1-Click — src/pack_update.py (80 dòng) &amp; git_helper.py (244 dòng)</p><p class="toc-l3"><i>6.6.1. src/pack_update.py — Đóng gói bản cập nhật siêu nhẹ (&lt; 100 KB)</i></p><p class="toc-l3"><i>6.6.2. git_helper.py &amp; src/git_helper.py — Đồng bộ nhóm GitHub 1-Click</i></p><p class="toc-l2">6.7. Bộ kiểm thử tự động các module AI — src/test_ai_modules.py (97 dòng) &amp; src/test_ai_suite.py (158 dòng)</p><p class="toc-l2">6.8. Hệ thống script triển khai &amp; cấu hình môi trường cố định (tools/ &amp; thư mục gốc)</p><p class="toc-l1"><b>CHƯƠNG 7: HƯỚNG DẪN VẬN HÀNH, TRIỂN KHAI &amp; MA TRẬN XỬ LÝ SỰ CỐ (TỪ A – Z)</b></p><p class="toc-l2">7.1. Cài đặt môi trường trên máy mới</p><p class="toc-l2">7.2. Quy trình khởi động hệ thống hàng ngày (10 giây)</p><p class="toc-l2">7.3. Quy trình cài đặt Wi-Fi 1 chạm (Captive Portal + P2P Sync) &amp; Xóa mạng</p><p class="toc-l2">7.4. Bảng mã phím điều khiển Web Dashboard</p><p class="toc-l2">7.5. Ma trận Chẩn đoán &amp; Xử lý Sự cố toàn diện (Troubleshooting Matrix)</p><p class="toc-l2">7.6. Lộ trình tích hợp Mission AI &amp; Đóng gói .EXE (Từ AGENTS.md &amp; HANDOVER_AI_GUIDE.md)</p><p class="toc-l1"><b>CHƯƠNG 8: CẤU TRÚC DỰ ÁN &amp; PHẦN MÃ NGUỒN ĐANG FIX LỖI (TẠM CHƯA GỘP)</b></p><p class="toc-l2">8.1. Sơ đồ cây thư mục hiện tại của d:\do_an</p><p class="toc-l2">8.2. Bảng tổng hợp các file cố định đã đưa vào báo cáo tổng</p><p class="toc-l2">8.3. Danh mục các file đang fix lỗi / tối ưu — TẠM CHƯA GỘP MÃ NGUỒN</p><p class="toc-l3"><i>Khung chờ bổ sung sau khi hoàn tất fix lỗi (Placeholder)</i></p><p class="toc-l1"><b>KẾT LUẬN VÀ HƯỚNG PHÁT TRIỂN</b></p><p class="toc-l1"><b>TÀI LIỆU THAM KHẢO</b></p>
+  </div>
+
+  <h2 class="front-title page-break">DANH MỤC HÌNH ẢNH</h2>
+  <div class="front-list">
+    <p class="front-item">Hình 1.1: Sơ đồ khối kiến trúc phân tán 3 tầng hệ thống xe tự hành AGV</p>
+<p class="front-item">Hình 3.1: Sơ đồ bố trí hình học mặt bằng nhìn từ trên xuống (Top View)</p>
+<p class="front-item">Hình 3.2: Sơ đồ mặt cắt dọc nhìn ngang thân xe (Side Elevation View)</p>
+<p class="front-item">Hình 6.1: Lưu đồ thuật toán tìm đường A* và điều khiển bám quỹ đạo PathfindingAI</p>
+<p class="front-item">Hình 6.2: Sơ đồ máy trạng thái 6 bước cập cảng và bốc xếp hàng DockingAI</p>
+  </div>
+
+  <h2 class="front-title page-break">DANH MỤC BẢNG BIỂU</h2>
+  <div class="front-list">
+    <p class="front-item">Bảng 1.1: Tổng hợp các công nghệ cốt lõi trên 4 phân hệ hệ thống AGV</p>
+<p class="front-item">Bảng 2.1: Định nghĩa chân phần cứng cảm biến OV2640 trên AI-Thinker ESP32-CAM</p>
+<p class="front-item">Bảng 2.2: Cấu trúc gói dữ liệu nhị phân YDLidar X2 (Header 0xAA 0x55)</p>
+<p class="front-item">Bảng 3.1: Thông số kích thước chi tiết toàn bộ thân xe AGV (17 hạng mục)</p>
+<p class="front-item">Bảng 3.2: Bảng kê kích thước cắt phôi thanh sắt V lỗ (V25 × 25 × 2 mm)</p>
+<p class="front-item">Bảng 4.1: Sơ đồ chân vi điều khiển trung tâm ESP32-S3-DevKitC-1 (U3)</p>
+<p class="front-item">Bảng 4.2: Kết nối Driver TB6612FNG #1 (U2 — Động cơ Cầu Trước M1, M2)</p>
+<p class="front-item">Bảng 4.3: Kết nối Driver TB6612FNG #2 (U4 — Động cơ Cầu Sau M3, M4)</p>
+<p class="front-item">Bảng 4.4: Kết nối 2 Module hạ áp DC-DC Buck LM2596 (PS1 &amp; PS2)</p>
+<p class="front-item">Bảng 4.5: Kết nối Module mở rộng 16 kênh PWM PCA9685 (U1)</p>
+<p class="front-item">Bảng 4.6: Kết nối Cảm biến siêu âm HC-SR05 / HY-SRF05 (JP1)</p>
+<p class="front-item">Bảng 4.7: Kết nối Cảm biến Laser 2D YDLidar X2 (P1 — Lida-x2)</p>
+<p class="front-item">Bảng 4.8: Kết nối Cảm biến góc từ 360° AS5600 (P2 — Header 4 chân 2.54 mm)</p>
+<p class="front-item">Bảng 4.9: Kết quả kiểm tra quy tắc thiết kế Altium DRC (PCB1.PcbDoc — 19/11/2026)</p>
+<p class="front-item">Bảng 5.1: Cấu hình và siêu tham số huấn luyện mô hình YOLOv8m (train_advanced)</p>
+<p class="front-item">Bảng 5.2: Kết quả định lượng mô hình YOLOv8m theo các mốc Epoch (results.csv)</p>
+<p class="front-item">Bảng 6.1: Cấu trúc 4 lớp và tham số kỹ thuật của module PathfindingAI</p>
+<p class="front-item">Bảng 6.2: Danh mục script triển khai và cấu hình môi trường cố định</p>
+<p class="front-item">Bảng 7.1: Bảng mã phím điều khiển xe AGV trên giao diện Web Dashboard</p>
+<p class="front-item">Bảng 7.2: Ma trận chẩn đoán và xử lý sự cố toàn diện (Troubleshooting Matrix)</p>
+<p class="front-item">Bảng 8.1: Tổng hợp danh mục các tệp cố định đã đưa vào báo cáo</p>
+<p class="front-item">Bảng 8.2: Danh mục các tệp đang sửa lỗi / tối ưu — tạm thời chưa gộp mã nguồn</p>
+  </div>
+
+  <h2 class="front-title page-break">DANH MỤC TỪ VIẾT TẮT</h2>
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th style="width:18%; text-align:center;">Chữ viết tắt</th>
+        <th style="width:42%; text-align:center;">Tên tiếng Anh</th>
+        <th style="width:40%; text-align:center;">Tên tiếng Việt</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td style="text-align:center; font-weight:bold;">AGV</td><td>Automated Guided Vehicle</td><td>Xe tự hành dẫn đường</td></tr><tr><td style="text-align:center; font-weight:bold;">AI</td><td>Artificial Intelligence</td><td>Trí tuệ nhân tạo</td></tr><tr><td style="text-align:center; font-weight:bold;">ABR</td><td>Adaptive Bitrate</td><td>Điều chỉnh tốc độ bit thích ứng</td></tr><tr><td style="text-align:center; font-weight:bold;">ACK</td><td>Acknowledgment</td><td>Tín hiệu xác nhận đã nhận gói tin</td></tr><tr><td style="text-align:center; font-weight:bold;">AP</td><td>Access Point</td><td>Điểm phát sóng Wi-Fi</td></tr><tr><td style="text-align:center; font-weight:bold;">BLE</td><td>Bluetooth Low Energy</td><td>Bluetooth năng lượng thấp</td></tr><tr><td style="text-align:center; font-weight:bold;">BOM</td><td>Bill of Materials</td><td>Bảng kê vật tư, linh kiện</td></tr><tr><td style="text-align:center; font-weight:bold;">CAD</td><td>Computer-Aided Design</td><td>Thiết kế có sự hỗ trợ của máy tính</td></tr><tr><td style="text-align:center; font-weight:bold;">CCD</td><td>Charge-Coupled Device</td><td>Cảm biến thu hình ảnh tuyến tính</td></tr><tr><td style="text-align:center; font-weight:bold;">CLI</td><td>Command-Line Interface</td><td>Giao diện dòng lệnh</td></tr><tr><td style="text-align:center; font-weight:bold;">COM</td><td>Component Object Model</td><td>Mô hình đối tượng thành phần Windows</td></tr><tr><td style="text-align:center; font-weight:bold;">DC-DC</td><td>Direct Current to Direct Current</td><td>Bộ biến đổi điện áp một chiều</td></tr><tr><td style="text-align:center; font-weight:bold;">DMA</td><td>Direct Memory Access</td><td>Truy cập bộ nhớ trực tiếp</td></tr><tr><td style="text-align:center; font-weight:bold;">DNS</td><td>Domain Name System</td><td>Hệ thống phân giải tên miền</td></tr><tr><td style="text-align:center; font-weight:bold;">DOF</td><td>Degree of Freedom</td><td>Bậc tự do cơ học</td></tr><tr><td style="text-align:center; font-weight:bold;">DRC</td><td>Design Rule Check</td><td>Kiểm tra quy tắc thiết kế mạch PCB</td></tr><tr><td style="text-align:center; font-weight:bold;">DVP</td><td>Digital Video Port</td><td>Cổng truyền dữ liệu ảnh số song song</td></tr><tr><td style="text-align:center; font-weight:bold;">FPS</td><td>Frames Per Second</td><td>Số khung hình trên giây</td></tr><tr><td style="text-align:center; font-weight:bold;">FTM</td><td>Fine Timing Measurement</td><td>Đo khoảng cách thời gian tinh (IEEE 802.11mc)</td></tr><tr><td style="text-align:center; font-weight:bold;">GPIO</td><td>General-Purpose Input/Output</td><td>Chân xuất nhập tín hiệu đa năng</td></tr><tr><td style="text-align:center; font-weight:bold;">HASL</td><td>Hot Air Solder Leveling</td><td>Công nghệ tráng thiếc bề mặt mạch in</td></tr><tr><td style="text-align:center; font-weight:bold;">I2C</td><td>Inter-Integrated Circuit</td><td>Chuẩn giao tiếp nối tiếp 2 dây SDA/SCL</td></tr><tr><td style="text-align:center; font-weight:bold;">JPEG</td><td>Joint Photographic Experts Group</td><td>Chuẩn nén ảnh số JPEG</td></tr><tr><td style="text-align:center; font-weight:bold;">LiDAR</td><td>Light Detection and Ranging</td><td>Cảm biến đo khoảng cách bằng tia laser</td></tr><tr><td style="text-align:center; font-weight:bold;">mAP</td><td>Mean Average Precision</td><td>Độ chính xác trung bình toàn cục</td></tr><tr><td style="text-align:center; font-weight:bold;">MLP</td><td>Multi-Layer Perceptron</td><td>Mạng nơ-ron đa tầng</td></tr><tr><td style="text-align:center; font-weight:bold;">NVS</td><td>Non-Volatile Storage</td><td>Bộ nhớ Flash lưu trữ không bay hơi</td></tr><tr><td style="text-align:center; font-weight:bold;">OTA</td><td>Over-The-Air</td><td>Cập nhật / điều khiển cấu hình từ xa</td></tr><tr><td style="text-align:center; font-weight:bold;">P2P</td><td>Peer-to-Peer</td><td>Truyền thông ngang hàng trực tiếp</td></tr><tr><td style="text-align:center; font-weight:bold;">PCB</td><td>Printed Circuit Board</td><td>Bảng mạch in điện tử</td></tr><tr><td style="text-align:center; font-weight:bold;">PSRAM</td><td>Pseudo-Static Random Access Memory</td><td>Bộ nhớ RAM tĩnh giả ngoài chip</td></tr><tr><td style="text-align:center; font-weight:bold;">PWM</td><td>Pulse-Width Modulation</td><td>Điều chế độ rộng xung</td></tr><tr><td style="text-align:center; font-weight:bold;">QR</td><td>Quick Response</td><td>Mã vạch ma trận hai chiều phản hồi nhanh</td></tr><tr><td style="text-align:center; font-weight:bold;">RF</td><td>Radio Frequency</td><td>Sóng cao tần vô tuyến</td></tr><tr><td style="text-align:center; font-weight:bold;">RSSI</td><td>Received Signal Strength Indicator</td><td>Chỉ số cường độ tín hiệu thu được</td></tr><tr><td style="text-align:center; font-weight:bold;">SLAM</td><td>Simultaneous Localization and Mapping</td><td>Định vị và lập bản đồ đồng thời</td></tr><tr><td style="text-align:center; font-weight:bold;">SPI</td><td>Serial Peripheral Interface</td><td>Giao tiếp nối tiếp ngoại vi tốc độ cao</td></tr><tr><td style="text-align:center; font-weight:bold;">SSID</td><td>Service Set Identifier</td><td>Tên mạng Wi-Fi</td></tr><tr><td style="text-align:center; font-weight:bold;">SSL/TLS</td><td>Secure Sockets Layer / Transport Layer Security</td><td>Giao thức mã hóa bảo mật tầng truyền tải</td></tr><tr><td style="text-align:center; font-weight:bold;">UART</td><td>Universal Asynchronous Receiver-Transmitter</td><td>Bộ truyền nhận nối tiếp bất đồng bộ</td></tr><tr><td style="text-align:center; font-weight:bold;">VBA</td><td>Visual Basic for Applications</td><td>Ngôn ngữ lập trình macro tự động hóa</td></tr><tr><td style="text-align:center; font-weight:bold;">WPA2-PSK</td><td>Wi-Fi Protected Access 2 - Pre-Shared Key</td><td>Chuẩn bảo mật Wi-Fi khóa chia sẻ trước</td></tr><tr><td style="text-align:center; font-weight:bold;">WSS</td><td>WebSocket Secure</td><td>Giao thức WebSocket mã hóa SSL/TLS</td></tr><tr><td style="text-align:center; font-weight:bold;">YOLO</td><td>You Only Look Once</td><td>Mô hình học sâu nhận diện vật thể thời gian thực</td></tr>
+    </tbody>
+  </table>
+</div>
+
+
+<br clear="all" style="page-break-before:always; mso-break-type:section-break"/>
+
+<div class="WordSectionBody">
+
+<h2 class="front-title">LỜI NÓI ĐẦU</h2>
+<p class="body-p">Trong xu thế tự động hóa sản xuất và logistics thông minh hiện đại, xe tự hành dẫn đường (AGV – Automated Guided Vehicle) đóng vai trò then chốt trong việc vận chuyển vật tư, tối ưu hóa nhân lực và nâng cao độ chính xác tại các nhà xưởng, kho bãi. Xuất phát từ nhu cầu thực tiễn đó, nhóm thực hiện lựa chọn đề tài <b>“Nghiên cứu, thiết kế và chế tạo xe tự hành AGV 4 bánh Mecanum tích hợp điều hướng SLAM LiDAR 2D, thị giác AI YOLOv8 và cánh tay robot bốc xếp hàng”</b> cho học phần Đồ án 1 – Đồ án cơ sở.</p>
+<p class="body-p">Mục tiêu trọng tâm của đồ án là xây dựng hoàn chỉnh một hệ thống AGV từ cơ khí khung gầm kiểu xe tải đầu vuông, mạch điện tử công suất – điều khiển trên Altium Designer, đến kiến trúc truyền thông xuyên Internet (Cloudflare Tunnel + WSS + <code>ntfy.sh</code>), thị giác máy tính (ESP32-CAM + YOLOv8 + giải mã QR), định vị bản đồ radar 2D (ESP32-S3 + YDLidar X2) và các thuật toán tự hành cấp cao (tìm đường A*, cập cảng Visual Servoing).</p>
+<p class="body-p">Báo cáo này được biên soạn theo đúng quy chuẩn trình bày Đồ án 1 của Trường Đại học Kinh tế – Kỹ thuật Công nghiệp (UNETI), tổng hợp đầy đủ các tài liệu thiết kế, hồ sơ bản vẽ 2D/3D CAD, bảng chân phần cứng PCB, dữ liệu huấn luyện mô hình AI và mã nguồn của toàn bộ các module đã ổn định cố định. Đối với phần firmware vi điều khiển (<code>firmware/*.ino</code>) và một số tệp máy chủ Python đang trong giai đoạn tinh chỉnh, sửa lỗi (<code>src/main.py</code>, <code>src/slam_mapper.py</code>, <code>src/lidar_tcp_server.py</code>, <code>src/vision_ai.py</code>, <code>src/nav_imitation_ai.py</code>), báo cáo chỉ trình bày phần kiến trúc, giao thức và nguyên lý nền tảng, phần mã nguồn chi tiết được liệt kê theo dõi riêng tại Chương 8 để bổ sung sau khi hoàn thiện.</p>
+<p class="body-p">Nhóm thực hiện xin trân trọng cảm ơn thầy <b>Trần Quang Bách</b> cùng các thầy cô Khoa Điện tử và Kỹ thuật Máy tính – Trường Đại học Kinh tế – Kỹ thuật Công nghiệp đã tận tình hướng dẫn, định hướng chuyên môn và tạo điều kiện thuận lợi để nhóm hoàn thành báo cáo kỹ thuật này.</p>
+
+<h2 class="chapter-title">CHƯƠNG 1: TỔNG QUAN KIẾN TRÚC TOÀN HỆ THỐNG XE TỰ HÀNH AGV</h2>
+<h3 class="sec2-title">1.1. Sơ đồ khối kiến trúc phân tán 3 tầng hệ thống</h3>
+<p class="body-p">Hệ thống Xe Tự Hành AGV (Automated Guided Vehicle) được thiết kế theo mô hình kiến trúc phân tán 3 tầng (3-Tier Distributed Architecture), giải quyết triệt để bài toán quá tải tài nguyên vi điều khiển, đảm bảo khả năng truyền dữ liệu cự ly xa xuyên Internet không phụ thuộc mạng LAN nội bộ, và đạt độ trễ phản hồi cấp mili-giây:</p>
+
+<div class="diagram-box">
+  <table class="diag-table">
+    <tr>
+      <td colspan="2" class="diag-tier">
+        <div class="tier-hd">TẦNG 1: CẢM BIẾN &amp; CHẤP HÀNH (DUAL EDGE NODES)</div>
+        <table class="diag-inner">
+          <tr>
+            <td class="node-box" style="width:43%;">
+              <b>AI-Thinker ESP32-CAM</b><br/>
+              OV2640 + 4MB PSRAM + DMA
+            </td>
+            <td class="arrow-cell" style="width:14%;">
+              <b>&#8596;</b><br/>
+              <span class="small-note">P2P Sync /peer_sync<br/>(WPA2-PSK)</span>
+            </td>
+            <td class="node-box" style="width:43%;">
+              <b>ESP32-S3-DevKitC-1 (N16R8V)</b><br/>
+              YDLidar X2 + HC-SR05 + 2&#215;TB6612 + PCA9685 + AS5600
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+    <tr>
+      <td class="diag-arrow">
+        &#8595; <b>Uplink WSS /ws/stream_cam</b> (12&#8211;15 FPS)<br/>
+        <span class="small-note">ACK 'K' Zero-Bufferbloat</span>
+      </td>
+      <td class="diag-arrow">
+        &#8597; <b>Full-Duplex WSS /ws/push_lidar</b><br/>
+        <span class="small-note">Uplink 3000 pts/s | Downlink W, A, S, D, G, X, U, J</span>
+      </td>
+    </tr>
+    <tr>
+      <td colspan="2" class="diag-tier">
+        <div class="tier-hd">TẦNG 2: TRUYỀN DẪN ĐÁM MÂY &amp; ĐỒNG BỘ (CLOUD TUNNELING)</div>
+        <table class="diag-inner">
+          <tr>
+            <td class="node-box" style="width:48%;">
+              <b>Cloudflare Tunnel (cloudflared.exe)</b><br/>
+              WSS SSL/TLS 256-bit (Port 443)
+            </td>
+            <td style="width:4%;"></td>
+            <td class="node-box" style="width:48%;">
+              <b>Kênh ntfy.sh/cuong_agv_tunnel_2026_secret</b><br/>
+              Zero-Touch Domain Auto-Sync (HTTP PUT / GET)
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+    <tr>
+      <td class="diag-arrow">&#8597; Đường hầm bảo mật tới Port 8000</td>
+      <td class="diag-arrow">&#8593; Đồng bộ tên miền *.trycloudflare.com mới nhất</td>
+    </tr>
+    <tr>
+      <td colspan="2" class="diag-tier">
+        <div class="tier-hd">TẦNG 3: MÁY CHỦ AI &amp; GIAO DIỆN ĐIỀU KHIỂN (FASTAPI SERVER)</div>
+        <table class="diag-inner">
+          <tr>
+            <td class="node-box" style="width:28%;">
+              <b>FastAPI Server (Port 8000)</b><br/>
+              Asyncio Event Loop
+            </td>
+            <td class="arrow-cell" style="width:6%;">&#8594;</td>
+            <td class="node-box" style="width:34%;">
+              <b>Vision AI &amp; SLAM Navigation</b><br/>
+              Bicubic + YOLOv8 + pyzbar/QR<br/>
+              0xAA 0x55 + A* + Docking + Imitation AI
+            </td>
+            <td class="arrow-cell" style="width:6%;">&#8594;</td>
+            <td class="node-box" style="width:26%;">
+              <b>Web Dashboard</b><br/>
+              Live AI Video + Radar 2D + Điều khiển
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</div>
+<p class="fig-caption">Hình 1.1: Sơ đồ khối kiến trúc phân tán 3 tầng hệ thống xe tự hành AGV</p>
+
+<p class="body-p">Chi tiết vai trò từng tầng:</p>
+<ul><li><b>Tầng 1 — Cảm biến &amp; Cơ cấu chấp hành (Dual Edge Node):</b> Bao gồm 2 vi điều khiển ESP32 hoạt động song song độc lập:<ul><li><b>Node 1 (<code>AI-Thinker ESP32-CAM</code>):</b> Chuyên trách thu nhận hình ảnh quang học từ cảm biến OV2640 qua bus DMA 8-bit, nén JPEG phần cứng và đẩy trực tiếp lên Cloud/Server.</li><li><b>Node 2 (<code>ESP32-S3-DevKitC-1</code>):</b> Chuyên trách kích hoạt và thu thập dữ liệu quét Laser 360° từ cảm biến YDLidar X2 qua cổng UART với bộ đệm vòng 4096 bytes, đọc cảm biến siêu âm HC-SR05 và cảm biến góc từ AS5600, đồng thời nhận lệnh động học (<code>W, A, S, D, G, X, U, J</code>) để điều khiển 4 bánh Mecanum qua 2 mạch cầu H TB6612FNG và cánh tay robot 3 bậc tự do qua mạch PCA9685.</li></ul></li><li><b>Tầng 2 — Truyền dẫn Đám mây &amp; Đồng bộ Tự động (Cloud Tunneling &amp; Zero-Touch Sync):</b><ul><li>Đường hầm Cloudflare Tunnel (<code>cloudflared.exe</code>) tạo đường ống WSS (WebSocket Secure) mã hóa SSL/TLS xuyên qua mọi lớp tường lửa và Router NAT.</li><li>Kênh thông báo đám mây <code>ntfy.sh/cuong_agv_tunnel_2026_secret</code> giúp 2 bo mạch ESP32 tự động nhận biết tên miền <code>*.trycloudflare.com</code> mới mỗi khi Server khởi động mà không cần nạp lại firmware.</li></ul></li><li><b>Tầng 3 — Máy chủ Trí tuệ Nhân tạo &amp; Giao diện Điều khiển (AI Web Server &amp; Dashboard):</b><ul><li>Máy chủ Python FastAPI bất đồng bộ (Asynchronous Event Loop) xử lý đồng thời các luồng WebSocket nhị phân và cung cấp REST API tại <code>http://localhost:8000</code>.</li><li>Pipeline xử lý hình ảnh AI: Nâng cấp nội suy Cubic, nhận diện vật cản/thùng hàng bằng YOLOv8, đọc mã QR bằng <code>pyzbar</code> / OpenCV, và trích xuất tọa độ 4 đỉnh QR.</li><li>Pipeline SLAM &amp; Điều hướng tự hành: Giải mã nhị phân <code>0xAA 0x55</code>, bù quang sai hình học, dựng lưới chiếm chỗ (Occupancy Grid), tìm đường A*, điều khiển Visual Servoing cập cảng (Docking AI) và vẽ Radar Canvas 2D không giới hạn biên.</li></ul></li></ul>
+<h3 class="sec2-title">1.2. 4 Luồng dữ liệu thời gian thực (Real-time Pipeline)</h3>
+<p class="body-p">Hệ thống duy trì 4 luồng dữ liệu liên tục và độc lập, triệt tiêu các điểm nghẽn cổ chai (bottleneck):</p>
+<ol><li><b>Luồng Uplink Video Stream (<code>ESP32-CAM -&gt; Server</code>):</b> Khung hình JPEG độ phân giải HQVGA (<code>240×176</code>, xử lý/hiển thị chuẩn <code>320×240</code>) được đẩy liên tục với tốc độ 12–15 FPS qua WebSocket WSS <code>/ws/stream_cam</code>. Cơ chế <b>Zero-Bufferbloat ACK <code>&#x27;K&#x27;</code></b> giữ hàng đợi truyền luôn bằng 0.</li><li><b>Luồng Uplink Lidar Data (<code>ESP32-S3 -&gt; Server</code>):</b> Dữ liệu quét Laser thô tốc độ ~3000 điểm đo/giây được đẩy nhị phân qua WebSocket WSS <code>/ws/push_lidar</code>. Server giải mã tức thời và phát tán dữ liệu tọa độ bản đồ lên Web Dashboard.</li><li><b>Luồng Downlink Điều khiển Động học (<code>Server -&gt; ESP32-S3</code>):</b> Các ký tự lệnh điều khiển (<code>W, A, S, D, G, X, U, J</code>) được đẩy ngược xuống ESP32-S3 trên chính đường ống WSS với độ trễ dưới <code>15 ms</code>.</li><li><b>Luồng P2P Sync Cấu hình Wi-Fi (<code>ESP32-CAM &lt;-&gt; ESP32-S3</code>):</b> Khi người dùng kết nối vào Wi-Fi AP cấu hình của một mạch và lưu mạng mới, mạch đó gửi HTTP POST <code>/peer_sync</code> sang mạch còn lại để cả 2 cùng lưu vào Flash NVS và gia nhập mạng mới đồng thời.</li></ol>
+<h3 class="sec2-title">1.3. Bảng tổng hợp các công nghệ cốt lõi toàn diện</h3>
+<p class="tbl-caption">Bảng 1.1: Tổng hợp các công nghệ cốt lõi trên 4 phân hệ hệ thống AGV</p><table class="data-table"><thead><tr><th style="text-align:left;">Hạng mục / Phân hệ</th><th style="text-align:left;">Công nghệ tích hợp</th><th style="text-align:left;">Lợi ích kỹ thuật đạt được</th></tr></thead><tbody><tr><td style="text-align:left;"><b>ESP32-CAM (Vision)</b></td><td style="text-align:left;">- FreeRTOS Dual-Core Pinned Task<br/>- DMA Hardware Buffer + 4MB PSRAM (<code>fb_count = 2</code>)<br/>- Single-Packet TLS Record (<code>16 KB</code>)<br/>- Zero-Bufferbloat ACK <code>&#x27;K&#x27;</code> Flow Control<br/>- Smart ABR Auto Quality (<code>12 – 16</code>)</td><td style="text-align:left;">Giải phóng 100% Core 0 cho Wi-Fi &amp; SSL, tốc độ gửi chỉ 2–5 ms/ảnh, hình ảnh không vỡ màu, không nghẽn buffer RAM, độ trễ 30–50 ms.</td></tr><tr><td style="text-align:left;"><b>ESP32-S3 (Lidar, Động cơ &amp; Tay gắp)</b></td><td style="text-align:left;">- Native WSS WebSocket (<code>WiFiClientSecure</code>)<br/>- Auto-Swap &amp; Auto-Lock UART + Xung kích <code>0xA5 0x60</code><br/>- Binary Parser <code>0xAA 0x55</code> &amp; Optical Correction<br/>- 4 Động cơ Mecanum (<code>2×TB6612FNG</code>) + Tay robot (<code>PCA9685</code> + <code>AS5600</code>)</td><td style="text-align:left;">Không phụ thuộc thư viện ngoài (<code>ArduinoWebsockets</code>), tự thích ứng dây Lidar, điều khiển tức thời, phản hồi góc xoay đế 360° từng độ.</td></tr><tr><td style="text-align:left;"><b>Hệ thống Mạng &amp; Provisioning</b></td><td style="text-align:left;">- Flash NVS Storage (<code>Preferences.h</code>)<br/>- Captive Portal DNS Server (Port 53)<br/>- P2P Mutual Auto-Sync (<code>/peer_sync</code>)<br/>- Dual Reset (<code>/peer_clear</code> &amp; <code>#WIFI:CLEAR</code>)<br/>- WPA2-PSK Protected AP (Pass: <code>12345678</code>)</td><td style="text-align:left;">Lưu mạng vĩnh viễn không mất khi mất nguồn, tự bung trang cài đặt khi bắt Wi-Fi, chỉ nhập mạng 1 lần cho cả 2 mạch, bảo mật chống truy cập trái phép.</td></tr><tr><td style="text-align:left;"><b>Server &amp; AI Dashboard</b></td><td style="text-align:left;">- FastAPI Asynchronous Event Loop<br/>- YOLOv8 Real-time Inference (<code>best.pt</code> / <code>yolov8n.pt</code>)<br/>- OpenCV Cubic Smoothing + <code>pyzbar</code> QR Reader<br/>- Occupancy Grid + A* + Visual Servoing Docking<br/>- HTML5 Canvas 2D Unbounded Radar SLAM</td><td style="text-align:left;">Nhận diện thùng hàng/vật cản và đọc mã QR ngay trên luồng video, quy hoạch lộ trình né vật cản động, cập cảng bốc xếp chính xác milimét.</td></tr></tbody></table>
+<h3 class="sec2-title">1.4. Giao diện dữ liệu cảm biến toàn cục &amp; Bộ lệnh điều khiển động học chuẩn hóa</h3>
+<p class="body-p">Theo tài liệu bàn giao kỹ thuật (<code>AGENTS.md</code> &amp; <code>HANDOVER_AI_GUIDE.md</code>), các module AI cấp cao tương tác trực tiếp thông qua 2 đối tượng toàn cục và bộ lệnh động học chuẩn hóa:</p>
+<h4 class="sec3-title">A. Dữ liệu Radar Laser 2D (<code>slam_mapper</code>)</h4>
+<ul><li><code>slam_mapper.polar_dist_mm</code>: Mảng NumPy 360 phần tử (<code>np.float32</code>), lưu khoảng cách thực tế tính bằng milimét (<code>mm</code>) từ tâm xe đến vật cản ở 360 góc quét (<code>0°</code> đến <code>359°</code>):<ul><li>Góc <code>0°</code>: Phía trước đầu xe.</li><li>Góc <code>90°</code>: Phía bên phải xe.</li><li>Góc <code>180°</code>: Phía sau đuôi xe.</li><li>Góc <code>270°</code>: Phía bên trái xe.</li></ul></li><li><code>slam_mapper.robot_x_mm</code>, <code>slam_mapper.robot_y_mm</code>: Tọa độ vị trí ước tính của xe trên mặt phẳng 2D (Odometry, đơn vị <code>mm</code>).</li><li><code>slam_mapper.robot_theta_deg</code> <i>(bản cũ ghi <code>robot_heading_deg</code>)</i>: Hướng xoay hiện tại của xe (<code>0°..360°</code>).</li><li><code>slam_mapper.max_range_mm</code>: Cự ly quét tối đa (mặc định <code>5000–6000 mm</code>).</li></ul>
+<h4 class="sec3-title">B. Dữ liệu Thị giác Máy tính (<code>vision_ai</code>)</h4>
+<ul><li><code>vision_ai.latest_raw_frame</code>: Khung hình ảnh gốc OpenCV BGR <code>ndarray</code> (kích thước <code>320×240</code> hoặc <code>240×176</code> nội suy).</li><li><code>vision_ai.latest_boxes</code>: Danh sách vật cản/thùng hàng phát hiện bởi YOLOv8 dạng <code>(x1, y1, x2, y2, label)</code> (ví dụ <code>(50, 60, 180, 220, &quot;person 0.88&quot;)</code>).</li><li><code>vision_ai.latest_qr_data</code>: Chuỗi ký tự giải mã từ mã QR (chuỗi rỗng <code>&quot;&quot;</code> nếu không có mã QR).</li><li><code>vision_ai.latest_qr_pts</code>: Tọa độ 4 đỉnh của mã QR trên khung hình để tính tâm, góc lệch và khoảng cách căn chỉnh xe.</li></ul>
+<h4 class="sec3-title">C. Bộ lệnh điều khiển động học &amp; cơ cấu chấp hành</h4>
+<ul><li><code>&#x27;W&#x27;</code>: Tiến thẳng (Forward).</li><li><code>&#x27;S&#x27;</code>: Lùi lại (Backward).</li><li><code>&#x27;A&#x27;</code>: Quay trái tại chỗ (Rotate Left).</li><li><code>&#x27;D&#x27;</code>: Quay phải tại chỗ (Rotate Right).</li><li><code>&#x27;G&#x27;</code>: Phanh khẩn cấp (Active Emergency Brake) / Kích hoạt kẹp gắp trong ngữ cảnh tay kẹp (<code>DockingAI</code> mode <code>&quot;gripper&quot;</code>).</li><li><code>&#x27;X&#x27;</code>: Dừng tự do (Coast Stop).</li><li><code>&#x27;U&#x27;</code> / <code>&#x27;J&#x27;</code>: Nâng càng / Hạ càng (hoặc chu trình cánh tay gắp hàng qua PCA9685 I2C <code>0x40</code>).</li><li>Chu trình trạng thái cánh tay 3 Servo (theo thiết kế trong <code>AGENTS.md</code>): <code>ARM_STATUS:IDLE -&gt; GRABBING -&gt; LIFTING -&gt; PLACING_ON_BED -&gt; RELEASED -&gt; HOME</code> bằng <b>Chu trình Động học Cố định (Fixed Kinematic Trajectory)</b> kết hợp <b>Nội suy mượt (15 ms/bước)</b>.</li></ul>
+<h2 class="chapter-title">CHƯƠNG 2: PHÂN TÍCH KỸ THUẬT 3 PHÂN HỆ CỐT LÕI (KIẾN TRÚC, GIAO THỨC &amp; NGUYÊN LÝ)</h2>
+<div class="callout"><b>Lưu ý về phạm vi mã nguồn:</b> Chương này tổng hợp đầy đủ kiến trúc phần cứng, thuật toán, giao thức mạng và công thức toán học từ <code>Báo cáo Tổng hợp 3 Module ESP32 AGV.doc</code>. Phần trích đoạn mã nguồn C++ trong <code>firmware/*.ino</code> đang được tiếp tục sửa lỗi nên tạm thời chưa gộp vào bản báo cáo tổng này.</div>
+<h3 class="sec2-title">2.1. Phân hệ 1 — Thị giác Máy tính &amp; Truyền hình ảnh (<code>AI-Thinker ESP32-CAM</code> + <code>OV2640</code>)</h3>
+<h4 class="sec3-title">2.1.1. Đặc tính phần cứng &amp; sơ đồ chân chuẩn AI-Thinker OV2640</h4>
+<p class="body-p">Phân hệ thị giác sử dụng bo mạch <code>AI-Thinker ESP32-CAM</code> tích hợp cảm biến ảnh Omnivision <code>OV2640</code> (tối đa 2 MP UXGA):</p>
+<ul><li><b>Bộ nhớ ngoài 4MB PSRAM (Pseudo-SRAM):</b> Giao tiếp qua bus SPI tốc độ cao, đóng vai trò vùng đệm khung hình (<code>Frame Buffer</code>). Nhờ PSRAM, hệ thống cấu hình được đệm đôi <code>fb_count = 2</code> (<code>CAMERA_FB_IN_PSRAM</code>) và <code>grab_mode = CAMERA_GRAB_LATEST</code> mà không tiêu tốn SRAM nội (520 KB).</li><li><b>Giao tiếp DVP 8-bit song song + DMA:</b> Dữ liệu ảnh (<code>D0–D7</code> ứng với <code>Y2–Y9</code>) cùng các tín hiệu đồng bộ <code>VSYNC</code>, <code>HREF</code>, <code>PCLK</code> chuyển thẳng vào PSRAM qua DMA, giảm tải cho CPU.</li><li><b>Bộ nén JPEG phần cứng trên OV2640:</b> Cảm biến xuất trực tiếp <code>PIXFORMAT_JPEG</code> tại độ phân giải <code>FRAMESIZE_HQVGA</code> (<code>240×176</code>), chất lượng khởi tạo <code>jpeg_quality = 13</code>, xung nhịp <code>XCLK = 20 MHz</code> từ LEDC Timer 0.</li></ul>
+<p class="body-p">Bảng định nghĩa chân cố định kết nối cảm biến OV2640 trên bo AI-Thinker ESP32-CAM:</p>
+<p class="tbl-caption">Bảng 2.1: Định nghĩa chân phần cứng cảm biến OV2640 trên AI-Thinker ESP32-CAM</p><table class="data-table"><thead><tr><th style="text-align:left;">Tín hiệu OV2640</th><th style="text-align:center;">GPIO ESP32-CAM</th><th style="text-align:left;">Chức năng kỹ thuật</th></tr></thead><tbody><tr><td style="text-align:left;"><code>PWDN_GPIO_NUM</code></td><td style="text-align:center;"><code>32</code></td><td style="text-align:left;">Điều khiển nguồn cảm biến (Power Down, tích cực mức cao)</td></tr><tr><td style="text-align:left;"><code>RESET_GPIO_NUM</code></td><td style="text-align:center;"><code>-1</code></td><td style="text-align:left;">Reset cảm biến (nối phần cứng sẵn)</td></tr><tr><td style="text-align:left;"><code>XCLK_GPIO_NUM</code></td><td style="text-align:center;"><code>0</code></td><td style="text-align:left;">Xung nhịp đồng hồ chủ 20 MHz (lưu ý <code>GPIO 0</code> nối <code>GND</code> khi nạp code)</td></tr><tr><td style="text-align:left;"><code>SIOD_GPIO_NUM</code> / <code>SIOC_GPIO_NUM</code></td><td style="text-align:center;"><code>26</code> / <code>27</code></td><td style="text-align:left;">Bus I2C (SCCB Data / Clock) cấu hình thanh ghi OV2640</td></tr><tr><td style="text-align:left;"><code>Y9</code> .. <code>Y2</code> (<code>D7</code> .. <code>D0</code>)</td><td style="text-align:center;"><code>35, 34, 39, 36, 21, 19, 18, 5</code></td><td style="text-align:left;">8 bit dữ liệu ảnh song song DVP</td></tr><tr><td style="text-align:left;"><code>VSYNC</code> / <code>HREF</code> / <code>PCLK</code></td><td style="text-align:center;"><code>25</code> / <code>23</code> / <code>22</code></td><td style="text-align:left;">Đồng bộ khung dọc, tham chiếu dòng ngang và xung điểm ảnh</td></tr></tbody></table>
+<h4 class="sec3-title">2.1.2. 6 Công nghệ cốt lõi trên phân hệ thị giác</h4>
+<ol><li><b>Phân tách thuần nhân vi xử lý (FreeRTOS Dual-Core Pinned Task):</b><ul><li><b>Core 0:</b> Dành riêng 100% tài nguyên cho ngăn xếp Wi-Fi và mã hóa SSL/TLS (<code>WiFiClientSecure</code>).</li><li><b>Core 1:</b> Chạy tác vụ <code>streamTask</code> (<code>priority = 2</code>), chuyên lấy ảnh (<code>esp_camera_fb_get</code>), đóng gói và trả buffer (<code>esp_camera_fb_return</code>) ngay sau khi sao chép để tránh memory leak.</li></ul></li><li><b>Kỹ thuật gộp gói đơn khối (Single-Packet TLS Record Write <code>16 KB</code>):</b><ul><li>Cấp phát bộ đệm tĩnh <code>ws_pkt_buf</code> kích thước <code>16.384 bytes</code>.</li><li>Toàn bộ Header WebSocket RFC 6455 (<code>0x82</code> Binary FIN, độ dài 2 hoặc 4 byte, cờ <code>MASK 0x80</code> + 4 byte Masking Key từ <code>esp_random()</code>, dữ liệu payload XOR Mask) được ghép liên tiếp và đẩy qua <code>secureClient.write(ws_pkt_buf, total_size)</code> trong <b>đúng 1 lần gọi hàm</b>, giảm thời gian gửi xuống <code>2 – 5 ms/ảnh</code> và tránh phân mảnh RAM (<code>malloc/free</code>).</li></ul></li><li><b>Điều tiết luồng phản hồi Zero-Bufferbloat bằng tín hiệu ACK <code>&#x27;K&#x27;</code>:</b><ul><li>Biến đếm <code>in_flight_frames</code> tăng lên 1 mỗi khi gửi ảnh. Nếu <code>in_flight_frames &gt;= 1</code>, tác vụ tạm chờ và bỏ qua khung thừa để không gây ùn ứ hàng đợi TCP/Router.</li><li>Khi Server Python nhận trọn vẹn ảnh, Server gửi trả 1 byte <code>&#x27;K&#x27;</code> (ACK); hàm <code>drainServerAcks()</code> đọc <code>&#x27;K&#x27;</code> và giảm <code>in_flight_frames--</code> để chụp khung tiếp theo. Độ trễ thực tế giữ ở mức <code>30 – 50 ms</code>.</li></ul></li><li><b>Tự động điều chỉnh thích ứng độ nén hình ảnh (Smart ABR Quality <code>12 – 16</code>):</b><ul><li>Đo thời gian gửi <code>send_ms</code> và kích thước ảnh JPEG.</li><li>Nếu <code>send_ms &gt; 100 ms</code> hoặc kích thước ảnh <code>&gt; 11 KB</code>: tăng chỉ số <code>jpeg_quality</code> lên <code>15 – 16</code> để giảm dung lượng, giữ mượt khung hình.</li><li>Nếu mạng thông thoáng (<code>send_ms &lt; 25 ms</code>): hạ <code>jpeg_quality</code> về <code>12 – 13</code> để tăng độ sắc nét cho AI nhận diện.</li></ul></li><li><b>Tự động đồng bộ link đường hầm đám mây (Zero-Touch Cloudflare Sync):</b><ul><li>ESP32 gửi HTTP GET lên <code>https://ntfy.sh/cuong_agv_tunnel_2026_secret</code> trước khi nối WebSocket để lấy tên miền <code>*.trycloudflare.com</code> mới nhất gán vào <code>tunnel_host</code>.</li></ul></li><li><b>Kiến trúc AI đa tầng trên Server (3-Tier AI Processing Pipeline):</b><ul><li><i>Tầng 1:</i> Nội suy bậc ba (Bicubic Interpolation) nâng kích thước và khử răng cưa.</li><li><i>Tầng 2:</i> Suy luận YOLOv8 thời gian thực phát hiện thùng hàng / người / vật cản kèm độ tin cậy.</li><li><i>Tầng 3:</i> Giải mã mã vạch / QR Code qua <code>pyzbar</code> (và fallback OpenCV <code>QRCodeDetector</code>) phục vụ dẫn đường và cập cảng.</li></ul></li></ol>
+<h3 class="sec2-title">2.2. Phân hệ 2 — Cảm biến Laser 2D YDLidar X2 &amp; Động học AGV (<code>ESP32-S3</code>)</h3>
+<h4 class="sec3-title">2.2.1. Nguyên lý &amp; thông số kỹ thuật YDLidar X2</h4>
+<ul><li><b>Vi điều khiển:</b> <code>ESP32-S3</code> (Xtensa Dual-Core 32-bit LX7, 240 MHz, 512 KB SRAM, hỗ trợ GPIO Matrix Routing định tuyến UART linh hoạt và cổng USB Native CDC).</li><li><b>Nguyên lý đo:</b> Tam giác quang học (Optical Triangulation) dùng tia laser hồng ngoại Class I (an toàn mắt người) hội tụ phản xạ lên cảm biến tuyến tính <code>Linear CCD Sensor</code>.</li><li><b>Thông số YDLidar X2:</b><ul><li>Dải đo khoảng cách: <code>0.12 m – 8.0 m</code>.</li><li>Tần số lấy mẫu: <code>3.000 mẫu/giây</code> (<code>3 kHz</code>).</li><li>Góc quét: <code>360°</code> toàn phương vị; tốc độ quay motor: <code>5 Hz – 8 Hz</code> (<code>300 – 480 vòng/phút</code>).</li><li>Độ phân giải góc: <code>0.6° – 1.0°</code>.</li><li>Giao tiếp: UART TTL <code>115.200 bps</code> (8N1), bộ đệm nhận mở rộng <code>4096 bytes</code>.</li></ul></li></ul>
+<h4 class="sec3-title">2.2.2. Các công nghệ cốt lõi trên phân hệ LiDAR &amp; Động học</h4>
+<ol><li><b>Đường ống WebSocket Full-Duplex WSS Native (<code>WiFiClientSecure</code>):</b><ul><li>Loại bỏ hoàn toàn thư viện ngoài <code>ArduinoWebsockets.h</code> (vốn hay lỗi biên dịch trên Arduino IDE).</li><li>Tự thực hiện HTTP Upgrade Handshake RFC 6455 qua cổng <code>443</code> với <code>X-Secret-Key</code>, kiểm tra mã phản hồi <code>HTTP/1.1 101 Switching Protocols</code>.</li><li>Vừa đẩy luồng byte nhị phân Lidar lên <code>/ws/push_lidar</code> (Uplink), vừa đọc khung Text WebSocket (<code>Opcode 0x01</code>) nhận lệnh động học và <code>#WIFI:CLEAR</code> (Downlink) trên cùng kết nối TCP TLS.</li></ul></li><li><b>Tự động dò, đảo chiều mềm &amp; khóa cứng chân UART (Auto-Swap &amp; Auto-Lock):</b><ul><li>Trong giai đoạn lắp thử nghiệm dây cắm rời trên <code>GPIO 16</code> và <code>GPIO 15</code>, thuật toán <code>tryLidarPinPair()</code> bật <code>M_EN</code> mức HIGH, phát xung khởi động <code>0xA5 0x60</code>, lắng nghe <code>600 ms</code>: nếu nhận <code>&gt;= 16 bytes</code> hợp lệ thì kích hoạt <code>lidar_pin_locked = true</code>; nếu thất bại thì tự đảo cặp chân <code>(16, 15) &lt;-&gt; (15, 16)</code>.</li><li>&gt; <b>Ghi chú đối chiếu phần cứng chính thức (PCB Altium 11/2026):</b> Khi đã hàn chết lên mạch in 2 lớp <code>PCB1.PcbDoc</code>, chân kết nối YDLidar X2 (<code>P1</code>) được cố định vào <b><code>GPIO11</code> (<code>LIDA-TX</code> / UART RX2)</b> và <b><code>GPIO12</code> (<code>LIDA-EN</code> / M_EN)</b>. Thông số chi tiết được trình bày tại Chương 4.</li></ul></li><li><b>Giải mã khung nhị phân <code>0xAA 0x55</code> &amp; Công thức bù góc quang sai:</b></li></ol>
+<p class="tbl-caption">Bảng 2.2: Cấu trúc gói dữ liệu nhị phân YDLidar X2 (Header 0xAA 0x55)</p><table class="data-table"><thead><tr><th style="text-align:left;">Trường dữ liệu</th><th style="text-align:center;">Kích thước</th><th style="text-align:left;">Mô tả chi tiết &amp; Công thức tính</th></tr></thead><tbody><tr><td style="text-align:left;"><b>PH</b> (Packet Header)</td><td style="text-align:center;"><code>2 bytes</code></td><td style="text-align:left;">Mã định danh đầu gói luôn là <code>0xAA 0x55</code> (Little-Endian <code>0x55AA</code>)</td></tr><tr><td style="text-align:left;"><b>CT</b> (Packet Type)</td><td style="text-align:center;"><code>1 byte</code></td><td style="text-align:left;">Bit 0 = <code>1</code>: Bắt đầu vòng quét mới (Zero Angle Flag); Bit 0 = <code>0</code>: Gói thông thường</td></tr><tr><td style="text-align:left;"><b>LSN</b> (Sample Quantity)</td><td style="text-align:center;"><code>1 byte</code></td><td style="text-align:left;">Số lượng mẫu đo khoảng cách trong gói (thường 20–40 mẫu)</td></tr><tr><td style="text-align:left;"><b>FSA</b> (First Angle)</td><td style="text-align:center;"><code>2 bytes</code></td><td style="text-align:left;">Góc mẫu đầu tiên: <span class="math-inline"><span class="math-text">Angle</span><sub><span class="math-text">FSA</span></sub> = (<span class="math-inline"><span class="math-text">FSA</span> &#8811; 1</span>) / (<span class="math-inline">64.0</span>)</span> (Độ; bit 0 luôn bằng 1)</td></tr><tr><td style="text-align:left;"><b>LSA</b> (Last Angle)</td><td style="text-align:center;"><code>2 bytes</code></td><td style="text-align:left;">Góc mẫu cuối cùng: <span class="math-inline"><span class="math-text">Angle</span><sub><span class="math-text">LSA</span></sub> = (<span class="math-inline"><span class="math-text">LSA</span> &#8811; 1</span>) / (<span class="math-inline">64.0</span>)</span> (Độ; bit 0 luôn bằng 1)</td></tr><tr><td style="text-align:left;"><b>CS</b> (Check Code)</td><td style="text-align:center;"><code>2 bytes</code></td><td style="text-align:left;">Mã kiểm lỗi XOR của toàn bộ các từ 16-bit trong gói tin</td></tr><tr><td style="text-align:left;"><b>Sᵢ</b> (Sample Distance)</td><td style="text-align:center;"><span class="math-inline"><span class="math-text">LSN</span> &#215; 2<span class="math-text"> bytes</span></span></td><td style="text-align:left;">Khoảng cách thực tế từng điểm: <span class="math-inline"><span class="math-text">Distance</span><sub>i</sub> = (<span class="math-inline">S<sub>i</sub></span>) / (<span class="math-inline">4.0</span>)</span> (mm)</td></tr></tbody></table>
+<ul><li><b>Công thức hiệu chỉnh quang sai hình học (Optical Angle Correction):</b> Do trục phát và thu quang học lệch nhau một khoảng cơ học, bộ giải mã bù góc thực tế để tường phẳng không bị cong dạng cánh cung: <div class="math-block"><span class="math-text">Angle</span><sub><span class="math-text">Corrected</span></sub> = <span class="math-text">Angle</span><sub>i</sub> + arctan((<span class="math-inline">21.8 &#215; (155.3 - <span class="math-text">Distance</span><sub>i</sub>)</span>) / (<span class="math-inline">155.3 &#215; <span class="math-text">Distance</span><sub>i</sub></span>))</div></li></ul><ol><li><b>Bản đồ Radar SLAM 2D không biên giới hạn (Unbounded Dynamic Radar Canvas):</b><ul><li>Hỗ trợ Zoom &amp; Pan tự do toàn không gian bán kính 6–8 m.</li><li>Phân dải màu nhiệt: <code>&lt; 0.5 m</code> (Đỏ cảnh báo), <code>0.5 – 1.5 m</code> (Vàng), <code>&gt; 1.5 m</code> (Xanh lục).</li><li>Vòng tròn đồng tâm mỗi <code>1 m</code> và lưới chia góc <code>30°</code>, vẽ quỹ đạo di chuyển của xe (Cyan Trail).</li></ul></li><li><b>Mô hình động học 2D &amp; Odometry:</b><ul><li>Tích phân ước lượng vị trí theo thời gian <span class="math-inline">&#916; t</span>: <div class="math-block">x<sub>t</sub> = x<sub>t-1</sub> + v &#183; cos(&#952;) &#183; &#916; t, &nbsp;&nbsp;&nbsp;&nbsp; y<sub>t</sub> = y<sub>t-1</sub> + v &#183; sin(&#952;) &#183; &#916; t, &nbsp;&nbsp;&nbsp;&nbsp; &#952;<sub>t</sub> = &#952;<sub>t-1</sub> + &#969; &#183; &#916; t</div></li><li>Trên phần cứng thực tế sử dụng <b>4 động cơ giảm tốc kim loại 1:90</b> gắn <b>4 bánh đa hướng Mecanum 80 mm</b> điều khiển qua 2 driver cầu H <code>TB6612FNG</code> (hỗ trợ cả chuyển động tiến/lùi, quay tại chỗ và di chuyển ngang/chéo).</li></ul></li></ol>
+<h3 class="sec2-title">2.3. Phân hệ 3 — Cấu hình Wi-Fi Thông minh, Đồng bộ P2P &amp; Bảo mật</h3>
+<h4 class="sec3-title">2.3.1. Bài toán thực tế &amp; giải pháp Flash NVS</h4>
+<p class="body-p">Khi toàn bộ bo mạch được lắp kín bên trong khoang gầm kỹ thuật của xe AGV, việc tháo vỏ cắm cáp nạp lại SSID/Password mỗi khi đổi địa điểm xưởng là bất tiện. Hệ thống lưu thông tin mạng vào phân vùng bộ nhớ không bay hơi <b>NVS (Non-Volatile Storage)</b> thông qua thư viện <code>&lt;Preferences.h&gt;</code>:</p>
+<ul><li>Namespace: <code>&quot;agv_wifi&quot;</code>; hai khóa chuỗi: <code>&quot;ssid&quot;</code> và <code>&quot;pass&quot;</code>.</li><li>Dữ liệu không mất khi tắt công tắc chính hoặc hết pin; khi khởi động gọi <code>loadWiFiFromFlash()</code>, khi lưu gọi <code>saveWiFiToFlash()</code>, khi reset gọi <code>clearWiFiFromFlash()</code>.</li></ul>
+<h4 class="sec3-title">2.3.2. Captive Portal DNS Cổng 53 tự bung cửa sổ</h4>
+<p class="body-p">Khi khởi động không tìm thấy mạng Wi-Fi quen thuộc (sau khoảng 8 giây quét):</p>
+<ol><li>Hai bo mạch bật chế độ AP+STA (<code>WIFI_AP_STA</code>) với IP tĩnh <code>192.168.4.1/24</code>:<ul><li><b>ESP32-CAM:</b> SSID <code>AGV_CAM_WIFI</code> (Mật khẩu WPA2-PSK: <code>12345678</code>).</li><li><b>ESP32-S3:</b> SSID <code>AGV_S3_WIFI</code> (Mật khẩu WPA2-PSK: <code>12345678</code>).</li></ul></li><li><code>DNSServer</code> lắng nghe cổng UDP <code>53</code>, trả IP <code>192.168.4.1</code> cho mọi truy vấn tên miền (Wildcard <code>&quot;*&quot;</code>).</li><li>WebServer cổng <code>80</code> đón đầu toàn bộ URL kiểm tra kết nối của các hệ điều hành:<ul><li><b>Android:</b> <code>/generate_204</code>, <code>/gen_204</code>.</li><li><b>Apple iOS / iPadOS / macOS:</b> <code>/hotspot-detect.html</code>.</li><li><b>Windows:</b> <code>/connecttest.txt</code>, <code>/redirect</code>.</li></ul></li><li>Trình duyệt hệ thống tự bung trang <code>&quot;CÀI ĐẶT WI-FI XE AGV&quot;</code> tràn màn hình (thời gian chờ tối đa <code>90 giây</code>) mà người dùng không cần gõ địa chỉ IP.</li></ol>
+<h4 class="sec3-title">2.3.3. Đồng bộ kép P2P 1-chạm &amp; Xóa Wi-Fi 2 phương thức</h4>
+<ul><li><b>Đồng bộ P2P 1-chạm (<code>syncWiFiToSiblingESP</code>):</b> Khi người dùng lưu Wi-Fi trên một mạch (ví dụ ESP32-CAM), mạch đó tự quét tìm AP của mạch còn lại (<code>AGV_S3_WIFI</code>), kết nối bằng mật khẩu <code>12345678</code>, gửi <code>HTTP POST http://192.168.4.1/peer_sync</code> (<code>ssid=...&amp;pass=...</code>). Mạch nhận lưu ngay vào NVS và cả 2 cùng chuyển sang mạng Wi-Fi mới. Quá trình đối xứng hoàn toàn nếu thao tác từ ESP32-S3 sang <code>AGV_CAM_WIFI</code>.</li><li><b>Xóa Wi-Fi về mặc định (2 cách):</b><ol><li><i>Tại chỗ trên Captive Portal:</i> Bấm nút xóa trên trang <code>192.168.4.1</code> (<code>/clear</code>), mạch tự xóa NVS và gọi <code>/peer_clear</code> sang mạch anh em.</li><li><i>Từ xa trên Web Dashboard (Remote OTA Clear):</i> Dashboard gọi <code>POST /api/wifi_config</code> với <code>{&quot;ssid&quot;: &quot;CLEAR&quot;, &quot;password&quot;: &quot;&quot;}</code> -&gt; Server đẩy chuỗi <code>#WIFI:CLEAR\n</code> qua WSS xuống cả 2 ESP32 để xóa trắng NVS.</li></ol></li><li><b>Bảo mật WPA2-PSK (<code>12345678</code>):</b> Chống người lạ kết nối vào AP cấu hình để xóa mạng hoặc chiếm quyền điều khiển.</li></ul>
+<h2 class="chapter-title">CHƯƠNG 3: THIẾT KẾ CƠ KHÍ, KHUNG XE, BẢN VẼ 2D/3D CAD &amp; GIA CÔNG</h2>
+<p class="body-p"><i>(Tổng hợp chi tiết từ <code>Báo cáo Thiết kế Cơ khí và Khung Xe AGV.md/.doc</code>, <code>Ban_Ve_Phac_Thao_2D_Khung_Xe_AGV.html</code>, <code>Thiet_Ke_3D_AGV.html</code>, <code>Thiet_Ke_AGV_3D.scad</code>, <code>Inventor_CAD_Files/</code> và <code>Bao_Cao/4_3D khung xe/</code>)</i></p>
+<h3 class="sec2-title">3.1. Kiến trúc xe tải đầu vuông (Cab-Over Truck AGV) &amp; Kết cấu vật liệu lai</h3>
+<p class="body-p">Thiết kế cơ khí của xe tự hành AGV lấy cảm hứng từ dòng <b>xe tải đầu vuông công nghiệp (Cab-Over Square Truck)</b> gồm 2 phân khu chức năng rõ rệt: <b>Đầu Cabin điều hướng &amp; gắp hàng</b> phía trước (<code>10 × 25 × 10 cm</code>) và <b>Thùng chở hàng kèm khoang gầm kỹ thuật</b> phía sau (<code>25 × 25 × 5 cm</code>).</p>
+<h4 class="sec3-title">Giải pháp phân bổ vật liệu tối ưu tải trọng (Hybrid Chassis)</h4>
+<p class="body-p">Để đảm bảo <b>4 động cơ giảm tốc bánh răng kim loại 1:90 (3–6V, chuẩn TT)</b> hoạt động đạt hiệu suất cao nhất khi di chuyển ngang (Strafe) bằng bánh Mecanum 80 mm và không gây quá dòng cho 2 IC cầu H <code>TB6612FNG</code>, tổng trọng lượng bản thân xe (chưa tính hàng) được kiểm soát dưới ngưỡng <b><code>2.0 – 2.5 kg</code></b>:</p>
+<ol><li><b>Khung gầm chịu lực chính (Main Chassis Frame):</b> Sử dụng <b>thanh sắt V lỗ đa năng <code>V25 × 25 × 2 mm</code></b> (hoặc thép tấm mỏng đục lỗ <code>1.0 – 1.2 mm</code>) giúp hạ thấp trọng tâm (Center of Gravity), chống võng sàn, tạo 4 hốc rãnh bánh xe âm vào thân và chịu lực vặn xoắn khi xe đi ngang.</li><li><b>Vỏ Cabin đầu vuông &amp; Thành thùng hàng:</b> Sử dụng tấm <b>Alu (nhôm nhựa), Mica hoặc nhựa In 3D</b> gắn lên khung xương thép để giữ form vuông vức, thẩm mỹ cao và giảm ~50% khối lượng phần thân trên.</li><li><b>Giá đỡ động cơ (Motor Mounts):</b> Sử dụng <b>4 gá ôm chữ U chuyên dụng chuẩn TT (<code>G140</code>/<code>G141</code>)</b> hoặc gá hợp kim nhôm chữ L, cố định mỗi động cơ bằng 2 bu-lông <code>M3 × 30 mm</code> xuyên thân kèm đai ốc chống tự tháo.</li></ol>
+<h3 class="sec2-title">3.2. Sơ đồ bố trí hình học tổng thể (Top View &amp; Side Elevation View)</h3>
+<h4 class="sec3-title">3.2.1. Bản vẽ mặt bằng nhìn từ trên xuống (Top View)</h4>
+<pre class="ascii-art">                  [MẶT TRƯỚC ĐẦU XE - RỘNG 250mm (25cm)]
+                  +-------[HC-SR05 Chính Giữa]-------+
+     Bánh Trước   |  (Lidar X2)    [ĐẾ CÁNH TAY]     |   Bánh Trước
+     Trái 80mm ===|   Cách trái     Chính giữa       |=== Phải 80mm
+    (Tâm X=65mm)  |     50mm       (X=40, Y=125)     |   (Tâm X=65mm)
+                  |       CABIN (100 x 250 mm)       |
+                  +----------------------------------+  &lt;-- Vách ngăn X = 100mm (10cm)
+                  |                                  |
+                  |         THÙNG CHỞ HÀNG           |
+                  |       (250 x 250 x 50 mm)        |
+                  |                                  |
+                  |    [Dưới gầm sàn thùng chứa:     |
+     Bánh Sau     |     Mạch PCB 150x90mm + Pin]     |   Bánh Sau
+     Trái 80mm ===|                                  |=== Phải 80mm
+    (Tâm X=285mm) |                                  |   (Tâm X=285mm)
+                  +----------------------------------+
+                  [ĐUÔI XE - TỔNG CHIỀU DÀI X = 350mm (35cm)]</pre>
+<p class="fig-caption">Hình 3.1: Sơ đồ bố trí hình học mặt bằng nhìn từ trên xuống (Top View)</p>
+<h4 class="sec3-title">3.2.2. Bản vẽ mặt cắt dọc nhìn ngang (Side Elevation View)</h4>
+<pre class="ascii-art">          [ESP32-CAM gắn trên cổ tay]
+                 \   [Cánh Tay 3 Servo]
+       [Lidar X2] \      ||
+         [===]     \____/||\____
+      +------------+               (Nóc Cabin cao 175mm so với mặt đất)
+      |            |
+      |   CABIN    |   +------------------------+  (Mép thành thùng cao 125mm)
+      | 100x100mm  |   |   LÒNG THÙNG CHỞ HÀNG  |  (Thành thùng cao 50mm)
+  [o] |            |---|     (Dài 250 mm)       |  &lt;-- Mặt sàn thùng (Cao 75mm)
+HC-SR +------------+---+------------------------+
+      |   KHOANG GẦM KỸ THUẬT (Cao 45mm)        |  &lt;-- Chứa PCB 150x90mm + Pin 3S
+      +-----(O)--------------------------(O)----+  &lt;-- Đáy gầm cách đất 30mm
+           Bánh Trước 80mm             Bánh Sau 80mm
+           (Tâm X = 65mm)              (Tâm X = 285mm)</pre>
+<p class="fig-caption">Hình 3.2: Sơ đồ mặt cắt dọc nhìn ngang thân xe (Side Elevation View)</p>
+<h3 class="sec2-title">3.3. Bảng thông số kích thước chi tiết toàn bộ thân xe (17 hạng mục)</h3>
+<p class="tbl-caption">Bảng 3.1: Thông số kích thước chi tiết toàn bộ thân xe AGV (17 hạng mục)</p><table class="data-table"><thead><tr><th style="text-align:center;">STT</th><th style="text-align:left;">Hạng mục thiết kế cơ khí</th><th style="text-align:center;">Kích thước (<code>cm</code>)</th><th style="text-align:center;">Kích thước (<code>mm</code>)</th><th style="text-align:left;">Dung sai &amp; Ghi chú gia công</th></tr></thead><tbody><tr><td style="text-align:center;"><b>I</b></td><td style="text-align:left;"><b>KÍCH THƯỚC BAO CHUNG (OVERALL)</b></td><td style="text-align:center;"></td><td style="text-align:center;"></td><td style="text-align:left;"></td></tr><tr><td style="text-align:center;">1</td><td style="text-align:left;">Chiều dài tổng thể khung xe (<span class="math-inline">L</span>)</td><td style="text-align:center;"><b><code>35.0 cm</code></b></td><td style="text-align:center;"><b><code>350 mm</code></b></td><td style="text-align:left;">Gồm <code>100 mm</code> đầu Cabin + <code>250 mm</code> Thùng xe</td></tr><tr><td style="text-align:center;">2</td><td style="text-align:left;">Chiều rộng thân khung xe (<span class="math-inline">W</span>)</td><td style="text-align:center;"><b><code>25.0 cm</code></b></td><td style="text-align:center;"><b><code>250 mm</code></b></td><td style="text-align:left;">Thiết kế 4 hốc bánh âm sâu <code>45 mm</code> × dài <code>96 mm</code> (lọt lòng dầm gầm <code>160 mm</code>); nếu lắp bánh ngoài rộng phủ bì <code>~320 mm</code></td></tr><tr><td style="text-align:center;">3</td><td style="text-align:left;">Khoảng sáng gầm xe (<span class="math-inline">H<sub><span class="math-text">clear</span></sub></span>)</td><td style="text-align:center;"><b><code>3.0 cm</code></b></td><td style="text-align:center;"><b><code>30 mm</code></b></td><td style="text-align:left;">Từ mặt đất đến mặt đáy khoang gầm kỹ thuật</td></tr><tr><td style="text-align:center;">4</td><td style="text-align:left;">Chiều dày khoang gầm kỹ thuật (<span class="math-inline">H<sub><span class="math-text">bay</span></sub></span>)</td><td style="text-align:center;"><b><code>4.5 cm</code></b></td><td style="text-align:center;"><b><code>45 mm</code></b></td><td style="text-align:left;">Độ cao từ <code>30 mm</code> đến <code>75 mm</code> (chứa vừa PCB + ESP32-S3 + Pin)</td></tr><tr><td style="text-align:center;">5</td><td style="text-align:left;">Độ cao mặt sàn thùng hàng (<span class="math-inline">H<sub><span class="math-text">bed</span></sub></span>)</td><td style="text-align:center;"><b><code>7.5 cm</code></b></td><td style="text-align:center;"><b><code>75 mm</code></b></td><td style="text-align:left;">Tính từ mặt đất lên mặt sàn đặt thùng hàng</td></tr><tr><td style="text-align:center;"><b>II</b></td><td style="text-align:left;"><b>KÍCH THƯỚC CABIN ĐẦU VUÔNG</b></td><td style="text-align:center;"></td><td style="text-align:center;"></td><td style="text-align:left;"></td></tr><tr><td style="text-align:center;">6</td><td style="text-align:left;">Chiều dài Cabin (<span class="math-inline">L<sub><span class="math-text">cab</span></sub></span>)</td><td style="text-align:center;"><b><code>10.0 cm</code></b></td><td style="text-align:center;"><b><code>100 mm</code></b></td><td style="text-align:left;">Tính từ mũi xe (<span class="math-inline">X = 0</span>) đến vách ngăn thùng (<span class="math-inline">X = 100<span class="math-text"> mm</span></span>)</td></tr><tr><td style="text-align:center;">7</td><td style="text-align:left;">Chiều rộng Cabin (<span class="math-inline">W<sub><span class="math-text">cab</span></sub></span>)</td><td style="text-align:center;"><b><code>25.0 cm</code></b></td><td style="text-align:center;"><b><code>250 mm</code></b></td><td style="text-align:left;">Đồng bộ bề ngang với thân xe</td></tr><tr><td style="text-align:center;">8</td><td style="text-align:left;">Chiều cao Cabin (<span class="math-inline">H<sub><span class="math-text">cab</span></sub></span>)</td><td style="text-align:center;"><b><code>10.0 cm</code></b></td><td style="text-align:center;"><b><code>100 mm</code></b></td><td style="text-align:left;">Tính từ mặt sàn thùng (<code>75 mm</code>) <span class="math-inline">&#8594;</span> Đỉnh nóc cao <code>175 mm</code></td></tr><tr><td style="text-align:center;"><b>III</b></td><td style="text-align:left;"><b>KÍCH THƯỚC THÙNG CHỞ HÀNG PHÍA SAU</b></td><td style="text-align:center;"></td><td style="text-align:center;"></td><td style="text-align:left;"></td></tr><tr><td style="text-align:center;">9</td><td style="text-align:left;">Chiều dài lòng thùng (<span class="math-inline">L<sub><span class="math-text">cargo</span></sub></span>)</td><td style="text-align:center;"><b><code>25.0 cm</code></b></td><td style="text-align:center;"><b><code>250 mm</code></b></td><td style="text-align:left;">Từ vách sau Cabin (<span class="math-inline">X = 100<span class="math-text"> mm</span></span>) đến đuôi xe (<span class="math-inline">X = 350<span class="math-text"> mm</span></span>)</td></tr><tr><td style="text-align:center;">10</td><td style="text-align:left;">Chiều rộng lòng thùng (<span class="math-inline">W<sub><span class="math-text">cargo</span></sub></span>)</td><td style="text-align:center;"><b><code>25.0 cm</code></b></td><td style="text-align:center;"><b><code>250 mm</code></b></td><td style="text-align:left;">Mặt sàn vuông <code>250 × 250 mm</code>, thiết kế dạng nắp mở bản lề</td></tr><tr><td style="text-align:center;">11</td><td style="text-align:left;">Chiều cao thành thùng (<span class="math-inline">H<sub><span class="math-text">wall</span></sub></span>)</td><td style="text-align:center;"><b><code>5.0 cm</code></b></td><td style="text-align:center;"><b><code>50 mm</code></b></td><td style="text-align:left;">Mép trên thành thùng cao <code>125 mm</code> so với đất, giữ hàng không xê dịch</td></tr><tr><td style="text-align:center;"><b>IV</b></td><td style="text-align:left;"><b>HỆ THỐNG BÁNH XE MECANUM &amp; ĐỘNG CƠ</b></td><td style="text-align:center;"></td><td style="text-align:center;"></td><td style="text-align:left;"></td></tr><tr><td style="text-align:center;">12</td><td style="text-align:left;">Kích thước bánh xe Mecanum</td><td style="text-align:center;"><b><code>8.0 × 3.8 cm</code></b></td><td style="text-align:center;"><b><code>80 × 38 mm</code></b></td><td style="text-align:left;">4 bánh đa hướng (2 bánh Trái + 2 bánh Phải), khớp trục TT</td></tr><tr><td style="text-align:center;">13</td><td style="text-align:left;">Độ cao tâm trục động cơ so với đất</td><td style="text-align:center;"><b><code>4.0 cm</code></b></td><td style="text-align:center;"><b><code>40 mm</code></b></td><td style="text-align:left;">Bằng đúng bán kính bánh xe <span class="math-inline">R = 40<span class="math-text"> mm</span></span></td></tr><tr><td style="text-align:center;">14</td><td style="text-align:left;">Tọa độ trục 2 bánh trước (<span class="math-inline">X<sub><span class="math-text">front</span></sub></span>)</td><td style="text-align:center;"><b><code>6.5 cm</code></b></td><td style="text-align:center;"><b><code>65 mm</code></b></td><td style="text-align:left;">Tính từ mũi xe (nằm thẳng dưới trọng tâm Cabin &amp; Cánh tay)</td></tr><tr><td style="text-align:center;">15</td><td style="text-align:left;">Tọa độ trục 2 bánh sau (<span class="math-inline">X<sub><span class="math-text">rear</span></sub></span>)</td><td style="text-align:center;"><b><code>28.5 cm</code></b></td><td style="text-align:center;"><b><code>285 mm</code></b></td><td style="text-align:left;">Cách đuôi xe <code>65 mm</code></td></tr><tr><td style="text-align:center;">16</td><td style="text-align:left;">Chiều dài cơ sở 2 trục (<span class="math-inline">L<sub><span class="math-text">wheelbase</span></sub></span>)</td><td style="text-align:center;"><b><code>22.0 cm</code></b></td><td style="text-align:center;"><b><code>220 mm</code></b></td><td style="text-align:left;">Khoảng cách tâm trục trước <span class="math-inline">&#8596;</span> tâm trục sau</td></tr><tr><td style="text-align:center;">17</td><td style="text-align:left;">Khoảng cách tâm 2 lỗ bắt ốc trên Motor</td><td style="text-align:center;"><b><code>1.75 cm</code></b></td><td style="text-align:center;"><b><code>17.5 mm</code></b></td><td style="text-align:left;">Lỗ <span class="math-inline">&#934; 3.2<span class="math-text"> mm</span></span>, dùng bu-lông <code>M3 × 30 mm</code> + gá chữ U <code>G140</code>/<code>G141</code></td></tr></tbody></table>
+<h3 class="sec2-title">3.4. Bảng kê kích thước cắt thanh sắt V lỗ (<code>V25 × 25 × 2 mm</code>)</h3>
+<p class="body-p">Theo bản vẽ phác thảo 2D gia công (<code>Ban_Ve_Phac_Thao_2D_Khung_Xe_AGV.html</code>), danh sách phôi thanh sắt V lỗ cần cắt gồm:</p>
+<p class="tbl-caption">Bảng 3.2: Bảng kê kích thước cắt phôi thanh sắt V lỗ (V25 × 25 × 2 mm)</p><table class="data-table"><thead><tr><th style="text-align:center;">STT</th><th style="text-align:left;">Tên đoạn khung cần cắt</th><th style="text-align:center;">Số lượng</th><th style="text-align:center;">Chiều dài cắt</th><th style="text-align:left;">Vị trí lắp ráp trên khung xe</th></tr></thead><tbody><tr><td style="text-align:center;">1</td><td style="text-align:left;"><b>Dầm dọc gầm chính</b> (tạo hốc bánh)</td><td style="text-align:center;"><code>02 thanh</code></td><td style="text-align:center;"><code>350 mm</code> (<code>35 cm</code>)</td><td style="text-align:left;">Chạy dọc suốt gầm xe, đặt thu vào trong <code>45 mm</code> mỗi bên (lọt lòng giữa 2 thanh là <code>160 mm</code>).</td></tr><tr><td style="text-align:center;">2</td><td style="text-align:left;"><b>Dầm dọc tầng sàn trên</b></td><td style="text-align:center;"><code>02 thanh</code></td><td style="text-align:center;"><code>350 mm</code> (<code>35 cm</code>)</td><td style="text-align:left;">Chạy dọc theo 2 mép ngoài cùng (<code>250 mm</code>) ở độ cao mặt sàn <code>75 mm</code> (phủ trên 4 hốc bánh xe).</td></tr><tr><td style="text-align:center;">3</td><td style="text-align:left;"><b>Dầm ngang khung gầm, sàn &amp; nóc</b></td><td style="text-align:center;"><code>09 thanh</code></td><td style="text-align:center;"><code>250 mm</code> (<code>25 cm</code>)</td><td style="text-align:left;">4 thanh chắn trước/sau 4 hốc bánh ở đáy gầm (<code>X=0, 113, 212, 325</code>) + 3 thanh ở sàn thùng + 2 thanh trước/sau nóc Cabin.</td></tr><tr><td style="text-align:center;">4</td><td style="text-align:left;"><b>Thanh sườn hông giữa 2 hốc bánh</b></td><td style="text-align:center;"><code>02 thanh</code></td><td style="text-align:center;"><code>124 mm</code> (<code>12.4 cm</code>)</td><td style="text-align:left;">Nối mép ngoài giữa hốc bánh trước và hốc bánh sau (từ <code>X = 113 mm</code> đến <code>X = 237 mm</code>).</td></tr><tr><td style="text-align:center;">5</td><td style="text-align:left;"><b>Thanh đỡ Bo mạch PCB (<code>150×90 mm</code>)</b></td><td style="text-align:center;"><code>02 thanh</code></td><td style="text-align:center;"><code>160 mm</code> (<code>16 cm</code>)</td><td style="text-align:left;">Bắt ngang qua 2 dầm dọc gầm, cách nhau đúng <code>140 mm</code> để bắt 4 trụ đồng góc PCB (<code>140×80 mm</code>).</td></tr><tr><td style="text-align:center;">6</td><td style="text-align:left;"><b>4 Trụ đứng khung Cabin</b></td><td style="text-align:center;"><code>04 thanh</code></td><td style="text-align:center;"><code>100 mm</code> (<code>10 cm</code>)</td><td style="text-align:left;">Dựng thẳng đứng từ mặt sàn (<code>75 mm</code>) lên tới nóc Cabin (<code>175 mm</code>).</td></tr><tr><td style="text-align:center;">7</td><td style="text-align:left;"><b>Khung nóc Cabin &amp; Đỡ Mâm Xoay Bi</b></td><td style="text-align:center;"><code>04 thanh</code></td><td style="text-align:center;"><code>100 mm</code> (<code>10 cm</code>)</td><td style="text-align:left;">2 thanh mép ngoài + 2 thanh ở giữa cách nhau <code>71 mm</code> để bắt 4 góc Mâm Xoay Bi Sắt.</td></tr><tr><td style="text-align:center;">8</td><td style="text-align:left;"><b>Khung thành thùng hàng phía sau</b></td><td style="text-align:center;"><code>02 dọc + 2 trụ + 1 ngang</code></td><td style="text-align:center;"><code>250 mm</code> / <code>50 mm</code></td><td style="text-align:left;">2 thanh dọc dài <code>250 mm</code> + 2 trụ góc đuôi cao <code>50 mm</code> + 1 thanh ngang đuôi dài <code>250 mm</code>.</td></tr></tbody></table>
+<h3 class="sec2-title">3.5. Tọa độ định vị cảm biến, cánh tay Robot, khoang gầm &amp; quy tắc bánh Mecanum</h3>
+<h4 class="sec3-title">3.5.1. Cụm Cánh Tay Robot 3 Bậc Tự Do + Mâm Xoay Bi Sắt + Camera Eye-in-Hand</h4>
+<ul><li><b>Mâm xoay bi sắt vuông (Lazy Susan Turntable):</b> Kích thước <code>71 × 71 mm</code> (3 inch), gắn trên nóc Cabin tại tọa độ ngang <span class="math-inline">Y = 125<span class="math-text"> mm</span></span> (chính giữa trục đối xứng dọc), tọa độ dọc <span class="math-inline">X = 40<span class="math-text"> mm</span></span> <i>(trong bản vẽ CAD <code>45 mm</code> tính từ mép trước Cabin)</i>.</li><li><b>Phân bổ 4 kênh Servo qua mạch <code>PCA9685</code> (địa chỉ I2C <code>0x40</code>) + Cảm biến góc <code>AS5600</code> (<code>0x36</code>):</b><ul><li><b>Kênh 0 — Khớp Đế xoay ngang (1× MG996R 360° dưới gầm mâm xoay):</b> Gắn kết hợp cảm biến từ 12-bit <code>AS5600</code> (4096 bước) đọc góc quay tuyệt đối <code>0.0° – 360.0°</code>.<ul><li>Góc <code>0°</code>: Hướng thẳng ra phía trước đầu xe để tiếp cận và gắp thùng hàng.</li><li>Góc <code>0° ± 30°</code>: Lia qua lại quét tìm mã QR và căn tâm thùng hàng.</li><li>Góc <code>180°</code>: Quay ngược ra phía sau để đặt thùng hàng vào chính giữa thùng xe (<code>250 × 250 mm</code>).</li></ul></li><li><b>Kênh 1 &amp; Kênh 2 — Khớp Vai &amp; Khớp Khuỷu nâng hạ (2× MG996R 180°, kích thước chuẩn <code>40.3 × 20.0 × 36.6 mm</code>, tai <code>53.6 mm</code>, nhông đồng 25T):</b> Điều khiển độ vươn và nâng/hạ thùng hàng.</li><li><b>Kênh 3 (hoặc Kênh 2 trên cấu hình 3 Servo) — Khớp Ngàm Kẹp bánh răng song song (1× MG996R 180°):</b> Đóng/mở kẹp gắp thùng hàng.</li></ul></li><li><b>Vị trí gắn Camera AI ESP32-CAM ("Eye-in-Hand"):</b> Gắn cố định trên cổ tay cánh tay (phía trên ngàm kẹp <code>30 mm</code>), trục quang học song song hướng mở ngón kẹp.</li></ul>
+<h4 class="sec3-title">3.5.2. Cảm biến Quét Laser 360° YDLidar X2 (Trên nóc Cabin)</h4>
+<ul><li><b>Tọa độ tâm mắt đọc:</b> Cách mép trái Cabin <code>50 mm</code> (trong bản CAD Inventor đặt ở <code>Y = 45 mm</code>, cách tâm đế cánh tay <code>75–80 mm</code>), cách mép trước Cabin <code>45 mm</code>.</li><li><b>Độ cao lắp đặt:</b> Bắt trên 4 trụ đồng Standoff M3 cao <code>30 – 40 mm</code> trên mặt nóc Cabin (<code>175 mm</code>), đưa thấu kính laser lên độ cao <code>~205 – 239 mm</code> so với mặt đất.</li><li><b>Lọc góc khuất cơ khí:</b> Phần mềm SLAM &amp; Pathfinding tự động lọc các điểm phản xạ cự ly gần (<code>&lt; 150 mm</code> / vùng thân cánh tay) để tránh tạo vật cản ảo.</li></ul>
+<h4 class="sec3-title">3.5.3. Cảm biến Siêu âm HC-SR05 (Mặt trước Cabin)</h4>
+<ul><li><b>Vị trí khoét lỗ:</b> Chính giữa mặt trước cản Cabin (<code>Y = 125 mm</code>), độ cao tâm cách mặt đất <code>~58 – 60 mm</code>.</li><li><b>Kích thước lỗ khoét:</b> 2 lỗ tròn đường kính <code>16 mm</code>, khoảng cách tâm 2 lỗ <code>26 mm</code>.</li></ul>
+<h4 class="sec3-title">3.5.4. Khoang gầm kỹ thuật &amp; Quy tắc lắp 4 bánh Mecanum chữ <code>X</code></h4>
+<ul><li><b>Khoang gầm kỹ thuật (<code>250 × 250 × 45 mm</code> dưới sàn thùng):</b><ul><li>Bo mạch PCB trung tâm (<code>150 × 90 mm</code>, 4 lỗ M3 <code>140 × 80 mm</code>) đặt trên 4 trụ đồng cách điện cao <code>10 – 12 mm</code>.</li><li>Khối Pin Li-ion 3S 12V đặt sát trục giữa xe để cân bằng tải trọng 4 bánh.</li><li>Mặt sàn thùng hàng phía trên (<code>250 × 250 mm</code>) thiết kế dạng nắp mở bản lề để thao tác công tắc nguồn, nạp code và bảo trì mạch.</li></ul></li><li><b>Quy tắc lắp chiều con lăn 4 bánh Mecanum <code>80 mm</code> (Bắt buộc chuẩn chữ <code>X</code> nhìn từ trên xuống):</b><ul><li><b>Bánh Trước - Trái (<code>M1</code>):</b> Con lăn hướng <code>\</code></li><li><b>Bánh Trước - Phải (<code>M2</code>):</b> Con lăn hướng <code>/</code></li><li><b>Bánh Sau - Trái (<code>M3</code>):</b> Con lăn hướng <code>/</code></li><li><b>Bánh Sau - Phải (<code>M4</code>):</b> Con lăn hướng <code>\</code></li></ul></li></ul>
+<h3 class="sec2-title">3.6. Hồ sơ bản vẽ 3D CAD (Autodesk Inventor 2027, SolidWorks, OpenSCAD, Three.js)</h3>
+<p class="body-p">Dự án đã hoàn thiện bộ hồ sơ CAD đa nền tảng lưu trữ trong <code>D:\do_an\Inventor_CAD_Files\</code> và <code>D:\do_an\Bao_Cao\</code>:</p>
+<ol><li><b>Bộ Autodesk Inventor 2027 (<code>Inventor_CAD_Files/</code> &amp; <code>Bao_Cao/2_Thiet_Ke_3D_CAD/Inventor_CAD_AGV/</code>):</b><ul><li><code>01_Khung_Sat_V_Lo_Co_Hoc_Banh.ipt</code> — Khung sắt V lỗ V25 có 4 hốc rãnh bánh xe.</li><li><code>02_Cum_4_Banh_Mecanum80_Va_Motor_1_90.ipt</code> — Cụm 4 bánh Mecanum 80 mm + 4 motor xanh 1:90 + gá G140.</li><li><code>03_Bo_Mach_PCB_150x90_Altium.ipt</code> — Bo mạch PCB 150×90 mm chuẩn Gerber Altium + khối Pin 3S.</li><li><code>04_Mam_Xoay_Bi_Sat_71x71_MG996R_360_AS5600.ipt</code> — Mâm xoay bi sắt 71×71 + Servo MG996R 360° + cảm biến AS5600.</li><li><code>05_Canh_Tay_3xMG996R_180_Kep_Banh_Rang_ESP32CAM.ipt</code> — Cánh tay 3×MG996R 180° + kẹp bánh răng song song + ESP32-CAM.</li><li><code>06_Cam_Bien_YDLidar_X2_Va_HCSR05.ipt</code> — Cảm biến YDLidar X2 &amp; HC-SR05.</li><li><code>AGV_Xe_Tai_Dau_Vuong_Assembly.iam</code> — Bản vẽ lắp tổng thể 6 cụm chi tiết.</li></ul></li><li><b>Bộ SolidWorks (<code>Bao_Cao/4_3D khung xe/</code>):</b><ul><li>Bản lắp tổng thể: <code>Ban_ve_lap_AGV.SLDASM</code>.</li><li>14 chi tiết khung xe (<code>.SLDPRT</code>): <code>17.6mm_V3.SLDPRT</code>, <code>canh_ben_cabin_1.SLDPRT</code>, <code>canh_ben_cabin_2.SLDPRT</code>, <code>La6_250mm.SLDPRT</code>, <code>Ngang_cabin.SLDPRT</code>, <code>Ngang_cabin_2.SLDPRT</code>, <code>Ngang_cabin_3.SLDPRT</code>, <code>pass_ge.SLDPRT</code>, <code>V3_12,4mm.SLDPRT</code>, <code>V3_13cm_cabin.SLDPRT</code>, <code>V3_17,6mm.SLDPRT</code>, <code>V3_22cm_thung.SLDPRT</code>, <code>V3_25mm.SLDPRT</code>, <code>V3_khung_giua.SLDPRT</code>.</li><li>Cụm cánh tay (<code>ARM/</code>): <code>ĐẾ.SLDPRT</code> (+ <code>ĐẾ.SLDDRW</code>, <code>ĐẾ.pdf</code>), <code>Part2.SLDPRT</code> (+ <code>Part2.SLDDRW</code>, <code>Part2.pdf</code>), <code>Part3.SLDPRT</code> (+ <code>Part3.SLDDRW</code>, <code>Part3.pdf</code>).</li></ul></li><li><b>Trình xem tương tác &amp; Bản vẽ 2D/3D nhẹ:</b><ul><li><code>Bao_Cao/2_Thiet_Ke_3D_CAD/Thiet_Ke_3D_AGV.html</code> (Three.js tương tác, có bảng BOM, chế độ bung lắp ráp, mô phỏng gắp hàng, bản vẽ 2D ISO/TCVN, xuất <code>.STL</code>).</li><li><code>Bao_Cao/2_Thiet_Ke_3D_CAD/Thiet_Ke_AGV_3D.scad</code> (Mô hình tham số OpenSCAD/FreeCAD).</li><li><code>Bao_Cao/1_Tai_Lieu_Bao_Cao/Ban_Ve_Phac_Thao_2D_Khung_Xe_AGV.html</code> (4 hình chiếu SVG tỷ lệ 1px = 1mm + bảng cắt phôi).</li><li><code>Bao_Cao/2_Thiet_Ke_3D_CAD/ảnh 3d/</code> (9 ảnh chụp render 3D <code>Screenshot 2026-11-18 ...png</code>).</li></ul></li></ol>
+<h2 class="chapter-title">CHƯƠNG 4: THIẾT KẾ PHẦN CỨNG, SƠ ĐỒ NGUYÊN LÝ, ĐI DÂY &amp; GIA CÔNG PCB (ALTIUM DESIGNER)</h2>
+<p class="body-p"><i>(Tổng hợp đầy đủ từ <code>Báo cáo Thiết kế Mạch và Hướng dẫn Đi dây PCB AGV.md/.doc</code>, <code>Báo cáo Tổng hợp 3 Module ESP32 AGV.doc</code>, <code>yeu-cau-bao-gia-pcb.txt</code>, <code>Design Rule Check - PCB1.html</code> và thư mục <code>Bao_Cao/3_Mach_PCB_Altium/</code>)</i></p>
+<h3 class="sec2-title">4.1. Tổng quan kiến trúc phần cứng 5 khối</h3>
+<ul><li><b>Bộ điều khiển trung tâm:</b> <code>ESP32-S3-DevKitC-1 (N16R8V)</code> (Dual-Core Xtensa LX7 240 MHz).</li><li><b>Phần mềm thiết kế:</b> Altium Designer (<code>xe_tu_hanh.PrjPcb</code>, <code>Sheet1.SchDoc</code>, <code>PCB1.PcbDoc</code>).</li><li><b>Quy cách chế tạo mạch:</b> Mạch in 2 lớp (2-Layer FR-4 PCB), kích thước <b><code>150 × 90 mm</code></b> (4 lỗ bắt trụ M3 khoảng cách <code>140 × 80 mm</code>), độ dày <code>1.6 mm</code>, đồng <code>1 oz</code> (<code>35 µm</code>), phủ xanh lá, bề mặt mạ thiếc chì (<code>HASL with lead</code>), test điện 100% (<code>E-test</code>).</li><li><b>Ngày cập nhật sơ đồ nguyên lý mới nhất:</b> <code>18/11/2026</code> (bổ sung Header <code>P2</code> cho cảm biến góc từ 360° <code>AS5600</code>).</li></ul>
+<p class="body-p">Hệ thống điện tử chia thành 5 khối chức năng module hóa:</p>
+<ol><li><b>Khối Xử Lý Trung Tâm (Master Controller - <code>U3</code>):</b> ESP32-S3 DevKitC-1 đảm nhiệm giao tiếp Wi-Fi WebSocket lên Server, điều khiển 2 cầu H <code>TB6612FNG</code>, đọc <code>YDLidar X2</code> qua UART (<code>GPIO11</code>/<code>GPIO12</code>), kích hoạt siêu âm <code>HC-SR05</code> (<code>GPIO14</code>/<code>GPIO13</code>), và điều khiển <b>bus I2C kép (<code>SDA = GPIO6</code>, <code>SCL = GPIO10</code>)</b> nối chung <code>PCA9685</code> (<code>0x40</code>) và <code>AS5600</code> (<code>0x36</code>).</li><li><b>Khối Quản Lý Nguồn &amp; Hạ Áp (<code>PS1</code> &amp; <code>PS2</code>):</b><ul><li>Nguồn sơ cấp: Pin Li-ion 3S (<code>11.1 V</code> danh định, <code>12.6 V</code> đầy) cấp qua cọc nguồn <code>HD6</code>.</li><li>Buck <code>PS1</code> (<code>LM2596</code> → <code>5.1 V / 3 A</code>): Cấp riêng cho ESP32-S3, ESP32-CAM, YDLidar X2, HC-SR05, nguồn logic <code>VCC</code> cho 2×TB6612 và <code>PCA9685</code>.</li><li>Buck <code>PS2</code> (<code>LM2596</code> → <code>6.0 V / 3 A</code>): Cấp riêng cho chân công suất <code>VM</code> của 2×TB6612 (bảo vệ 4 động cơ 3–6V khỏi quá áp 12V) và thanh ray <span class="math-inline">V^+</span> của <code>PCA9685</code> nuôi các động cơ Servo.</li></ul></li><li><b>Khối Công Suất Động Cơ (<code>U2</code>, <code>U4</code> - 2×TB6612FNG):</b> Mỗi mạch Dual H-Bridge MOSFET điều khiển 2 động cơ DC 1:90; mỗi kênh có tụ hóa &lt;code&gt;470 &amp;#181;F / 25 V&lt;/code&gt; bù áp tức thời và tụ gốm &lt;code&gt;100 nF&lt;/code&gt; dập nhiễu cao tần.</li><li><b>Khối Chấp Hành Servo &amp; Phản Hồi Góc (<code>U1</code> + <code>P2</code>):</b> <code>PCA9685</code> (<code>0x40</code>) tạo xung phần cứng 12-bit PWM điều khiển 1 Servo <code>MG996R 360°</code> (Kênh 0 - Đế xoay) + 3 Servo <code>MG996R 180°</code> (Kênh 1, 2, 3 - Vai, Khuỷu, Kẹp); <code>AS5600</code> (<code>0x36</code>) đọc góc tuyệt đối <code>0.0° – 360.0°</code> (4096 bước) trên cùng bus I2C.</li><li><b>Khối Cảm Biến Định Vị &amp; Thị Giác:</b> <code>YDLidar X2</code> (<code>P1</code>), <code>HC-SR05</code> / <code>HY-SRF05</code> (<code>JP1</code> qua cầu phân áp <span class="math-inline">1<span class="math-text">k</span>&#937; : 2<span class="math-text">k</span>&#937;</span>), và <code>AI-Thinker ESP32-CAM</code> (nguồn 5V).</li></ol>
+<h3 class="sec2-title">4.2. Thiết kế nguồn xung Buck DC-DC chống sụt áp (Brownout) &amp; bảo vệ phần cứng</h3>
+<p class="body-p">Hiện tượng <b>Brownout Reset</b> (vi điều khiển tự reset liên tục hoặc nháy đèn flash ESP32-CAM khi phát sóng Wi-Fi hoặc khởi động motor Lidar) xảy ra do:</p>
+<ul><li>Khi chip ESP32 kích hoạt bộ khuếch đại công suất RF Wi-Fi, dòng đỉnh tức thời vọt từ <code>80 mA</code> lên <code>500 – 800 mA</code> trong vài micro-giây.</li><li>Động cơ quay tháp của <code>YDLidar X2</code> khi khởi động tạo dòng khởi động (Inrush Current) lên tới <code>1.0 A – 1.5 A</code>.</li><li>Nếu dùng cổng USB máy tính hoặc IC tuyến tính <code>AMS1117 3.3V</code>, đường <code>5V</code> bị sụt dưới ngưỡng bảo vệ <code>2.8 – 3.0 V</code> gây reset chip.</li></ul>
+<p class="body-p"><b>Giải pháp chuẩn công nghiệp đã áp dụng:</b></p>
+<ol><li>Dùng 2 module nguồn xung Buck DC-DC (<code>LM2596</code> hoặc <code>MP1584</code>) dòng định mức tối thiểu <code>3.0 A</code> tách riêng mạch Logic (<code>5.1 V</code>) và mạch Công suất Motor/Servo (<code>6.0 V</code>).</li><li>Hàn bổ sung tụ hóa nhôm <b><code>1000 µF / 16 V</code></b> song song ngay sát chân <code>5V</code> và <code>GND</code> của <code>ESP32-CAM</code> và <code>ESP32-S3</code> làm bể tích năng lượng cục bộ, bù áp tức thời khi phát xung RF.</li><li>Trong firmware vô hiệu hóa cảnh báo sụt áp giả bằng thanh ghi phần cứng <code>WRITE_PERI_REG(RTC_CNTL_BROWN_OUT_REG, 0);</code>.</li><li>Với cảm biến siêu âm <code>HC-SR05</code> (ngõ ra <code>ECHO</code> mức <code>5.0 V</code>), bắt buộc qua cầu phân áp điện trở <b><span class="math-inline">1<span class="math-text"> k</span>&#937; : 2<span class="math-text"> k</span>&#937;</span></b> hạ xuống <b><code>3.33 V</code></b> an toàn trước khi đưa vào <code>GPIO13</code> của ESP32-S3.</li></ol>
+<h3 class="sec2-title">4.3. Toàn bộ 8 bảng kết nối chi tiết linh kiện (Bản cập nhật 18/11/2026)</h3>
+<h4 class="sec3-title">4.3.1. Bảng 1 — Sơ đồ chân vi điều khiển trung tâm <code>ESP32-S3-DevKitC-1</code> (<code>U3</code>)</h4>
+<p class="tbl-caption">Bảng 4.1: Sơ đồ chân vi điều khiển trung tâm ESP32-S3-DevKitC-1 (U3)</p><table class="data-table"><thead><tr><th style="text-align:left;">Chân trên Bo DevKit</th><th style="text-align:left;">Tên Pin / Net Label</th><th style="text-align:left;">Hướng tín hiệu</th><th style="text-align:left;">Kết nối đến linh kiện</th><th style="text-align:left;">Chức năng chi tiết trong hệ thống AGV</th></tr></thead><tbody><tr><td style="text-align:left;"><b>J1_1, J1_2</b></td><td style="text-align:left;"><code>3V3</code> / <code>M1.1</code></td><td style="text-align:left;">Nguồn ra</td><td style="text-align:left;">Chân <code>STBY</code> của 2×TB6612 &amp; Pin 1 (<code>VCC</code>) của Header <code>P2 (AS5600)</code></td><td style="text-align:left;">Kéo chân Standby kích hoạt 2 Driver động cơ và cấp nguồn chuẩn <code>3.3V</code> cho cảm biến góc từ <code>AS5600</code></td></tr><tr><td style="text-align:left;"><b>J1_6</b></td><td style="text-align:left;"><code>GPIO6</code> / <code>SV1.2</code></td><td style="text-align:left;">I/O (SDA)</td><td style="text-align:left;">Chân <code>SDA</code> của <code>PCA9685</code> <b>và</b> Pin 4 (<code>SDA</code>) của <code>P2 (AS5600)</code></td><td style="text-align:left;">Đường truyền dữ liệu bus I2C chung cho cả <code>PCA9685</code> (<code>0x40</code>) và <code>AS5600</code> (<code>0x36</code>)</td></tr><tr><td style="text-align:left;"><b>J1_16</b></td><td style="text-align:left;"><code>GPIO10</code> / <code>SV1.1</code></td><td style="text-align:left;">Output (SCL)</td><td style="text-align:left;">Chân <code>SCL</code> của <code>PCA9685</code> <b>và</b> Pin 3 (<code>SCL</code>) của <code>P2 (AS5600)</code></td><td style="text-align:left;">Đường xung nhịp đồng hồ bus I2C (<code>400 kHz</code>) chung cho cả <code>PCA9685</code> và <code>AS5600</code></td></tr><tr><td style="text-align:left;"><b>J1_17</b></td><td style="text-align:left;"><code>GPIO11</code> / <code>LIDA-TX</code></td><td style="text-align:left;">Input (RX2)</td><td style="text-align:left;">Chân <code>TX</code> của <code>YDLidar X2</code> (<code>P1.2</code>)</td><td style="text-align:left;">Nhận dòng byte dữ liệu điểm đo quét laser 360°</td></tr><tr><td style="text-align:left;"><b>J1_18</b></td><td style="text-align:left;"><code>GPIO12</code> / <code>LIDA-EN</code></td><td style="text-align:left;">Output</td><td style="text-align:left;">Chân <code>M_EN</code> của <code>YDLidar X2</code> (<code>P1.3</code>)</td><td style="text-align:left;">Bật / Tắt motor quay quét laser của mắt LiDAR</td></tr><tr><td style="text-align:left;"><b>J1_19</b></td><td style="text-align:left;"><code>GPIO13</code></td><td style="text-align:left;">Input</td><td style="text-align:left;">Điểm giữa cầu phân áp <span class="math-inline">1<span class="math-text">k</span>&#937; : 2<span class="math-text">k</span>&#937;</span></td><td style="text-align:left;">Nhận xung phản hồi <code>ECHO</code> từ <code>HC-SR05</code> (giảm áp từ <code>5V</code> xuống <code>3.3V</code>)</td></tr><tr><td style="text-align:left;"><b>J1_20</b></td><td style="text-align:left;"><code>GPIO14</code> / <code>HC-SR05.1</code></td><td style="text-align:left;">Output</td><td style="text-align:left;">Chân <code>TRIG</code> của <code>HC-SR05</code> (<code>JP1.2</code>)</td><td style="text-align:left;">Phát xung siêu âm <code>10 µs</code> kích hoạt đo khoảng cách</td></tr><tr><td style="text-align:left;"><b>J3_18</b></td><td style="text-align:left;"><code>GPIO21</code> / <code>M1.2</code></td><td style="text-align:left;">Output (PWM)</td><td style="text-align:left;">Chân <code>PWMA</code> của TB6612 #1 (<code>U2</code>)</td><td style="text-align:left;">Điều xung PWM tốc độ Động cơ 1 (Trước - Trái)</td></tr><tr><td style="text-align:left;"><b>J3_16</b></td><td style="text-align:left;"><code>GPIO48</code> / <code>M1.3</code></td><td style="text-align:left;">Output (DIR)</td><td style="text-align:left;">Chân <code>AIN1</code> của TB6612 #1 (<code>U2</code>)</td><td style="text-align:left;">Điều khiển chiều quay Động cơ 1 (Trước - Trái)</td></tr><tr><td style="text-align:left;"><b>J3_17</b></td><td style="text-align:left;"><code>GPIO47</code> / <code>M1.4</code></td><td style="text-align:left;">Output (DIR)</td><td style="text-align:left;">Chân <code>AIN2</code> của TB6612 #1 (<code>U2</code>)</td><td style="text-align:left;">Điều khiển chiều quay Động cơ 1 (Trước - Trái)</td></tr><tr><td style="text-align:left;"><b>J3_12</b></td><td style="text-align:left;"><code>GPIO36</code> / <code>M1.7</code></td><td style="text-align:left;">Output (PWM)</td><td style="text-align:left;">Chân <code>PWMB</code> của TB6612 #1 (<code>U2</code>)</td><td style="text-align:left;">Điều xung PWM tốc độ Động cơ 2 (Trước - Phải) <i>(Bắt buộc tắt PSRAM khi nạp)</i></td></tr><tr><td style="text-align:left;"><b>J3_15</b></td><td style="text-align:left;"><code>GPIO45</code> / <code>M1.8</code></td><td style="text-align:left;">Output (DIR)</td><td style="text-align:left;">Chân <code>BIN1</code> của TB6612 #1 (<code>U2</code>)</td><td style="text-align:left;">Điều khiển chiều quay Động cơ 2 (Trước - Phải)</td></tr><tr><td style="text-align:left;"><b>J3_13</b></td><td style="text-align:left;"><code>GPIO35</code> / <code>M1.9</code></td><td style="text-align:left;">Output (DIR)</td><td style="text-align:left;">Chân <code>BIN2</code> của TB6612 #1 (<code>U2</code>)</td><td style="text-align:left;">Điều khiển chiều quay Động cơ 2 (Trước - Phải) <i>(Bắt buộc tắt PSRAM khi nạp)</i></td></tr><tr><td style="text-align:left;"><b>J3_10</b></td><td style="text-align:left;"><code>GPIO38</code> / <code>M1.12</code></td><td style="text-align:left;">Output (PWM)</td><td style="text-align:left;">Chân <code>PWMA</code> của TB6612 #2 (<code>U4</code>)</td><td style="text-align:left;">Điều xung PWM tốc độ Động cơ 3 (Sau - Trái)</td></tr><tr><td style="text-align:left;"><b>J3_8</b></td><td style="text-align:left;"><code>GPIO40</code> / <code>M1.13</code></td><td style="text-align:left;">Output (DIR)</td><td style="text-align:left;">Chân <code>AIN1</code> của TB6612 #2 (<code>U4</code>)</td><td style="text-align:left;">Điều khiển chiều quay Động cơ 3 (Sau - Trái)</td></tr><tr><td style="text-align:left;"><b>J3_9</b></td><td style="text-align:left;"><code>GPIO39</code> / <code>M1.14</code></td><td style="text-align:left;">Output (DIR)</td><td style="text-align:left;">Chân <code>AIN2</code> của TB6612 #2 (<code>U4</code>)</td><td style="text-align:left;">Điều khiển chiều quay Động cơ 3 (Sau - Trái)</td></tr><tr><td style="text-align:left;"><b>J3_5</b></td><td style="text-align:left;"><code>GPIO2</code> / <code>M1.17</code></td><td style="text-align:left;">Output (PWM)</td><td style="text-align:left;">Chân <code>PWMB</code> của TB6612 #2 (<code>U4</code>)</td><td style="text-align:left;">Điều xung PWM tốc độ Động cơ 4 (Sau - Phải)</td></tr><tr><td style="text-align:left;"><b>J3_7</b></td><td style="text-align:left;"><code>GPIO41</code> / <code>M1.18</code></td><td style="text-align:left;">Output (DIR)</td><td style="text-align:left;">Chân <code>BIN1</code> của TB6612 #2 (<code>U4</code>)</td><td style="text-align:left;">Điều khiển chiều quay Động cơ 4 (Sau - Phải)</td></tr><tr><td style="text-align:left;"><b>J3_6</b></td><td style="text-align:left;"><code>GPIO42</code> / <code>M1.19</code></td><td style="text-align:left;">Output (DIR)</td><td style="text-align:left;">Chân <code>BIN2</code> của TB6612 #2 (<code>U4</code>)</td><td style="text-align:left;">Điều khiển chiều quay Động cơ 4 (Sau - Phải)</td></tr><tr><td style="text-align:left;"><b>J1_21</b></td><td style="text-align:left;"><code>5V0</code> / <code>5v1</code></td><td style="text-align:left;">Nguồn vào</td><td style="text-align:left;">Ngõ ra <code>OUT+</code> của Buck LM2596 #1 (<code>PS1</code>)</td><td style="text-align:left;">Cấp nguồn <code>5.1V</code> nuôi toàn bộ vi điều khiển ESP32-S3</td></tr><tr><td style="text-align:left;"><b>J1_22, J3_1, J3_21, J3_22</b></td><td style="text-align:left;"><code>GND</code></td><td style="text-align:left;">Nguồn âm</td><td style="text-align:left;">Net <code>GND_Logic</code></td><td style="text-align:left;">Nối chung mass hệ thống logic vi điều khiển</td></tr></tbody></table>
+<h4 class="sec3-title">4.3.2. Bảng 2 — Driver <code>TB6612FNG #1</code> (<code>U2</code> — Cụm Động Cơ Trước: M1 &amp; M2)</h4>
+<p class="tbl-caption">Bảng 4.2: Kết nối Driver TB6612FNG #1 (U2 — Động cơ Cầu Trước M1, M2)</p><table class="data-table"><thead><tr><th style="text-align:center;">Số chân IC</th><th style="text-align:left;">Ký hiệu chân</th><th style="text-align:left;">Net trên Schematic</th><th style="text-align:left;">Kết nối thực tế / Ngoại vi</th><th style="text-align:left;">Chức năng kỹ thuật</th></tr></thead><tbody><tr><td style="text-align:center;"><b>1</b></td><td style="text-align:left;"><code>VM</code></td><td style="text-align:left;"><code>6v</code></td><td style="text-align:left;">Ngõ ra Buck 2 (qua tụ <span class="math-inline">C<sub>1</sub></span> <span class="math-inline">470 &#181;<span class="math-text">F</span></span>)</td><td style="text-align:left;">Nguồn công suất động cơ <code>3–6V</code> an toàn</td></tr><tr><td style="text-align:center;"><b>2</b></td><td style="text-align:left;"><code>VCC</code></td><td style="text-align:left;"><code>5v1</code></td><td style="text-align:left;">Ngõ ra Buck 1 (qua tụ <span class="math-inline">C<sub>2</sub></span> <span class="math-inline">100 <span class="math-text">nF</span></span>)</td><td style="text-align:left;">Nguồn logic nội IC (<code>2.7V – 5.5V</code>)</td></tr><tr><td style="text-align:center;"><b>3, 8, 9</b></td><td style="text-align:left;"><code>GND</code></td><td style="text-align:left;"><code>GND_PWR</code></td><td style="text-align:left;">Nối về cực âm Cọc nguồn <code>HD6</code></td><td style="text-align:left;">Mass công suất thoát dòng lớn của motor</td></tr><tr><td style="text-align:center;"><b>4</b></td><td style="text-align:left;"><code>A01</code></td><td style="text-align:left;"><code>M1.5</code></td><td style="text-align:left;">Pin 1 của Cọc Terminal <code>HD2</code></td><td style="text-align:left;">Cực dương Động cơ Trước - Trái (<code>M1</code>)</td></tr><tr><td style="text-align:center;"><b>5</b></td><td style="text-align:left;"><code>A02</code></td><td style="text-align:left;"><code>M1.6</code></td><td style="text-align:left;">Pin 2 của Cọc Terminal <code>HD2</code></td><td style="text-align:left;">Cực âm Động cơ Trước - Trái (<code>M1</code>)</td></tr><tr><td style="text-align:center;"><b>6</b></td><td style="text-align:left;"><code>B02</code></td><td style="text-align:left;"><code>M1.11</code></td><td style="text-align:left;">Pin 2 của Cọc Terminal <code>HD3</code></td><td style="text-align:left;">Cực âm Động cơ Trước - Phải (<code>M2</code>)</td></tr><tr><td style="text-align:center;"><b>7</b></td><td style="text-align:left;"><code>B01</code></td><td style="text-align:left;"><code>M1.10</code></td><td style="text-align:left;">Pin 1 của Cọc Terminal <code>HD3</code></td><td style="text-align:left;">Cực dương Động cơ Trước - Phải (<code>M2</code>)</td></tr><tr><td style="text-align:center;"><b>10</b></td><td style="text-align:left;"><code>PWMB</code></td><td style="text-align:left;"><code>M1.7</code></td><td style="text-align:left;"><code>GPIO36</code> (<code>J3_12</code>) của ESP32-S3</td><td style="text-align:left;">Tín hiệu xung PWM tốc độ Motor 2 (<code>20 kHz</code>)</td></tr><tr><td style="text-align:center;"><b>11</b></td><td style="text-align:left;"><code>BIN2</code></td><td style="text-align:left;"><code>M1.9</code></td><td style="text-align:left;"><code>GPIO35</code> (<code>J3_13</code>) của ESP32-S3</td><td style="text-align:left;">Logic điều khiển chiều quay Motor 2</td></tr><tr><td style="text-align:center;"><b>12</b></td><td style="text-align:left;"><code>BIN1</code></td><td style="text-align:left;"><code>M1.8</code></td><td style="text-align:left;"><code>GPIO45</code> (<code>J3_15</code>) của ESP32-S3</td><td style="text-align:left;">Logic điều khiển chiều quay Motor 2</td></tr><tr><td style="text-align:center;"><b>13</b></td><td style="text-align:left;"><code>STBY</code></td><td style="text-align:left;"><code>M1.1</code></td><td style="text-align:left;">Chân <code>3V3</code> (<code>J1_2</code>) của ESP32-S3</td><td style="text-align:left;">Kéo CAO để giải phóng chế độ Standby</td></tr><tr><td style="text-align:center;"><b>14</b></td><td style="text-align:left;"><code>AIN1</code></td><td style="text-align:left;"><code>M1.3</code></td><td style="text-align:left;"><code>GPIO48</code> (<code>J3_16</code>) của ESP32-S3</td><td style="text-align:left;">Logic điều khiển chiều quay Motor 1</td></tr><tr><td style="text-align:center;"><b>15</b></td><td style="text-align:left;"><code>AIN2</code></td><td style="text-align:left;"><code>M1.4</code></td><td style="text-align:left;"><code>GPIO47</code> (<code>J3_17</code>) của ESP32-S3</td><td style="text-align:left;">Logic điều khiển chiều quay Motor 1</td></tr><tr><td style="text-align:center;"><b>16</b></td><td style="text-align:left;"><code>PWMA</code></td><td style="text-align:left;"><code>M1.2</code></td><td style="text-align:left;"><code>GPIO21</code> (<code>J3_18</code>) của ESP32-S3</td><td style="text-align:left;">Tín hiệu xung PWM tốc độ Motor 1 (<code>20 kHz</code>)</td></tr></tbody></table>
+<h4 class="sec3-title">4.3.3. Bảng 3 — Driver <code>TB6612FNG #2</code> (<code>U4</code> — Cụm Động Cơ Sau: M3 &amp; M4)</h4>
+<p class="tbl-caption">Bảng 4.3: Kết nối Driver TB6612FNG #2 (U4 — Động cơ Cầu Sau M3, M4)</p><table class="data-table"><thead><tr><th style="text-align:center;">Số chân IC</th><th style="text-align:left;">Ký hiệu chân</th><th style="text-align:left;">Net trên Schematic</th><th style="text-align:left;">Kết nối thực tế / Ngoại vi</th><th style="text-align:left;">Chức năng kỹ thuật</th></tr></thead><tbody><tr><td style="text-align:center;"><b>1</b></td><td style="text-align:left;"><code>VM</code></td><td style="text-align:left;"><code>6v</code></td><td style="text-align:left;">Ngõ ra Buck 2 (qua tụ <span class="math-inline">C<sub>3</sub></span> <span class="math-inline">470 &#181;<span class="math-text">F</span></span>)</td><td style="text-align:left;">Nguồn công suất động cơ Sau <code>3–6V</code> an toàn</td></tr><tr><td style="text-align:center;"><b>2</b></td><td style="text-align:left;"><code>VCC</code></td><td style="text-align:left;"><code>5v1</code></td><td style="text-align:left;">Ngõ ra Buck 1 (qua tụ <span class="math-inline">C<sub>4</sub></span> <span class="math-inline">100 <span class="math-text">nF</span></span>)</td><td style="text-align:left;">Nguồn logic nội IC TB6612</td></tr><tr><td style="text-align:center;"><b>3, 8, 9</b></td><td style="text-align:left;"><code>GND</code></td><td style="text-align:left;"><code>GND_PWR</code></td><td style="text-align:left;">Nối về cực âm Cọc nguồn <code>HD6</code></td><td style="text-align:left;">Mass công suất thoát dòng lớn của motor</td></tr><tr><td style="text-align:center;"><b>4</b></td><td style="text-align:left;"><code>A01</code></td><td style="text-align:left;"><code>M1.15</code></td><td style="text-align:left;">Pin 1 của Cọc Terminal <code>HD4</code></td><td style="text-align:left;">Cực dương Động cơ Sau - Trái (<code>M3</code>)</td></tr><tr><td style="text-align:center;"><b>5</b></td><td style="text-align:left;"><code>A02</code></td><td style="text-align:left;"><code>M1.16</code></td><td style="text-align:left;">Pin 2 của Cọc Terminal <code>HD4</code></td><td style="text-align:left;">Cực âm Động cơ Sau - Trái (<code>M3</code>)</td></tr><tr><td style="text-align:center;"><b>6</b></td><td style="text-align:left;"><code>B02</code></td><td style="text-align:left;"><code>M1.21</code></td><td style="text-align:left;">Pin 2 của Cọc Terminal <code>HD5</code></td><td style="text-align:left;">Cực âm Động cơ Sau - Phải (<code>M4</code>)</td></tr><tr><td style="text-align:center;"><b>7</b></td><td style="text-align:left;"><code>B01</code></td><td style="text-align:left;"><code>M1.20</code></td><td style="text-align:left;">Pin 1 của Cọc Terminal <code>HD5</code></td><td style="text-align:left;">Cực dương Động cơ Sau - Phải (<code>M4</code>)</td></tr><tr><td style="text-align:center;"><b>10</b></td><td style="text-align:left;"><code>PWMB</code></td><td style="text-align:left;"><code>M1.17</code></td><td style="text-align:left;"><code>GPIO2</code> (<code>J3_5</code>) của ESP32-S3</td><td style="text-align:left;">Tín hiệu xung PWM tốc độ Motor 4</td></tr><tr><td style="text-align:center;"><b>11</b></td><td style="text-align:left;"><code>BIN2</code></td><td style="text-align:left;"><code>M1.19</code></td><td style="text-align:left;"><code>GPIO42</code> (<code>J3_6</code>) của ESP32-S3</td><td style="text-align:left;">Logic điều khiển chiều quay Motor 4</td></tr><tr><td style="text-align:center;"><b>12</b></td><td style="text-align:left;"><code>BIN1</code></td><td style="text-align:left;"><code>M1.18</code></td><td style="text-align:left;"><code>GPIO41</code> (<code>J3_7</code>) của ESP32-S3</td><td style="text-align:left;">Logic điều khiển chiều quay Motor 4</td></tr><tr><td style="text-align:center;"><b>13</b></td><td style="text-align:left;"><code>STBY</code></td><td style="text-align:left;"><code>M1.1</code></td><td style="text-align:left;">Chân <code>3V3</code> (<code>J1_2</code>) của ESP32-S3</td><td style="text-align:left;">Kéo CAO để giải phóng chế độ Standby</td></tr><tr><td style="text-align:center;"><b>14</b></td><td style="text-align:left;"><code>AIN1</code></td><td style="text-align:left;"><code>M1.13</code></td><td style="text-align:left;"><code>GPIO40</code> (<code>J3_8</code>) của ESP32-S3</td><td style="text-align:left;">Logic điều khiển chiều quay Motor 3</td></tr><tr><td style="text-align:center;"><b>15</b></td><td style="text-align:left;"><code>AIN2</code></td><td style="text-align:left;"><code>M1.14</code></td><td style="text-align:left;"><code>GPIO39</code> (<code>J3_9</code>) của ESP32-S3</td><td style="text-align:left;">Logic điều khiển chiều quay Motor 3</td></tr><tr><td style="text-align:center;"><b>16</b></td><td style="text-align:left;"><code>PWMA</code></td><td style="text-align:left;"><code>M1.12</code></td><td style="text-align:left;"><code>GPIO38</code> (<code>J3_10</code>) của ESP32-S3</td><td style="text-align:left;">Tín hiệu xung PWM tốc độ Motor 3</td></tr></tbody></table>
+<h4 class="sec3-title">4.3.4. Bảng 4 — 2 Module Hạ Áp DC-DC Buck <code>LM2596</code> (<code>PS1</code> &amp; <code>PS2</code>)</h4>
+<p class="tbl-caption">Bảng 4.4: Kết nối 2 Module hạ áp DC-DC Buck LM2596 (PS1 &amp; PS2)</p><table class="data-table"><thead><tr><th style="text-align:center;">Ký hiệu</th><th style="text-align:left;">Tên Pin Module</th><th style="text-align:left;">Net kết nối</th><th style="text-align:center;">Điện áp định mức</th><th style="text-align:left;">Chức năng &amp; Tải tiêu thụ</th></tr></thead><tbody><tr><td style="text-align:center;"><b><code>PS1</code></b> <i>(Buck Logic)</i></td><td style="text-align:left;"><code>IN+</code></td><td style="text-align:left;"><code>+12</code></td><td style="text-align:center;"><code>11.1V – 12.6V</code></td><td style="text-align:left;">Nhận nguồn từ cọc pin chính <code>HD6</code></td></tr><tr><td style="text-align:center;"></td><td style="text-align:left;"><code>IN-</code></td><td style="text-align:left;"><code>GND_PWR</code></td><td style="text-align:center;"><code>0V</code></td><td style="text-align:left;">Mass đầu vào công suất cao</td></tr><tr><td style="text-align:center;"></td><td style="text-align:left;"><code>OUT+</code></td><td style="text-align:left;"><code>5v1</code></td><td style="text-align:center;"><b><code>5.1V DC (3A)</code></b></td><td style="text-align:left;">Nuôi ESP32-S3, ESP32-CAM, YDLidar X2, HC-SR05, <code>VCC</code> TB6612, <code>VCC</code> PCA9685</td></tr><tr><td style="text-align:center;"></td><td style="text-align:left;"><code>OUT-</code></td><td style="text-align:left;"><code>GND_Logic</code></td><td style="text-align:center;"><code>0V</code></td><td style="text-align:left;">Mass đầu ra nguồn sạch nuôi vi điều khiển</td></tr><tr><td style="text-align:center;"><b><code>PS2</code></b> <i>(Buck Động Cơ &amp; Servo)</i></td><td style="text-align:left;"><code>IN+</code></td><td style="text-align:left;"><code>+12</code></td><td style="text-align:center;"><code>11.1V – 12.6V</code></td><td style="text-align:left;">Nhận nguồn từ cọc pin chính <code>HD6</code></td></tr><tr><td style="text-align:center;"></td><td style="text-align:left;"><code>IN-</code></td><td style="text-align:left;"><code>GND_PWR</code></td><td style="text-align:center;"><code>0V</code></td><td style="text-align:left;">Mass đầu vào công suất cao</td></tr><tr><td style="text-align:center;"></td><td style="text-align:left;"><code>OUT+</code></td><td style="text-align:left;"><code>6v</code></td><td style="text-align:center;"><b><code>6.0V DC (3A)</code></b></td><td style="text-align:left;">Cấp nguồn cho <code>VM</code> của 2×TB6612 (4 động cơ 3–6V) và thanh ray <span class="math-inline">V^+</span> của PCA9685 nuôi Servo</td></tr><tr><td style="text-align:center;"></td><td style="text-align:left;"><code>OUT-</code></td><td style="text-align:left;"><code>GND_Logic</code></td><td style="text-align:center;"><code>0V</code></td><td style="text-align:left;">Nối chung mass hệ thống logic</td></tr></tbody></table>
+<h4 class="sec3-title">4.3.5. Bảng 5 — Module Mở Rộng 16 Kênh PWM <code>PCA9685</code> (<code>U1</code>)</h4>
+<p class="tbl-caption">Bảng 4.5: Kết nối Module mở rộng 16 kênh PWM PCA9685 (U1)</p><table class="data-table"><thead><tr><th style="text-align:left;">Tên nhóm chân</th><th style="text-align:left;">Ký hiệu chân</th><th style="text-align:left;">Net kết nối</th><th style="text-align:center;">Điện áp</th><th style="text-align:left;">Mục đích sử dụng</th></tr></thead><tbody><tr><td style="text-align:left;"><b>Nguồn Logic IC</b></td><td style="text-align:left;"><code>VCC_1, VCC_2</code></td><td style="text-align:left;"><code>5v1</code></td><td style="text-align:center;"><code>5.0V</code></td><td style="text-align:left;">Nguồn nuôi chip PCA9685</td></tr><tr><td style="text-align:left;"><b>Nguồn Công Suất</b></td><td style="text-align:left;"><code>V+_1</code> đến <code>V+_18</code></td><td style="text-align:left;"><code>6v</code></td><td style="text-align:center;"><code>6.0V</code></td><td style="text-align:left;">Cấp điện dòng cao trực tiếp cho các động cơ Servo</td></tr><tr><td style="text-align:left;"><b>Mass Hệ Thống</b></td><td style="text-align:left;"><code>GND_1</code> đến <code>GND_18</code></td><td style="text-align:left;"><code>GND_Logic</code></td><td style="text-align:center;"><code>0V</code></td><td style="text-align:left;">Mass chung cho chip PCA9685 và các Servo</td></tr><tr><td style="text-align:left;"><b>Kích Hoạt Ngõ Ra</b></td><td style="text-align:left;"><code>OE_1, OE_2</code></td><td style="text-align:left;"><code>GND_Logic</code></td><td style="text-align:center;"><code>0V</code></td><td style="text-align:left;">Kéo thấp xuống mass để cho phép ngõ ra PWM hoạt động liên tục</td></tr><tr><td style="text-align:left;"><b>Giao Tiếp I2C</b></td><td style="text-align:left;"><code>SDA_1, SDA_2</code></td><td style="text-align:left;"><code>SV1.2</code></td><td style="text-align:center;"><code>3.3V</code></td><td style="text-align:left;">Nối vào <code>GPIO6</code> (<code>J1_6</code>) của ESP32-S3</td></tr><tr><td style="text-align:left;"></td><td style="text-align:left;"><code>SCL_1, SCL_2</code></td><td style="text-align:left;"><code>SV1.1</code></td><td style="text-align:center;"><code>3.3V</code></td><td style="text-align:left;">Nối vào <code>GPIO10</code> (<code>J1_16</code>) của ESP32-S3</td></tr></tbody></table>
+<h4 class="sec3-title">4.3.6. Bảng 6 — Cảm biến Siêu âm <code>HC-SR05</code> / <code>HY-SRF05</code> (<code>JP1</code>)</h4>
+<p class="tbl-caption">Bảng 4.6: Kết nối Cảm biến siêu âm HC-SR05 / HY-SRF05 (JP1)</p><table class="data-table"><thead><tr><th style="text-align:center;">Số chân <code>JP1</code></th><th style="text-align:left;">Ký hiệu trên Cảm biến</th><th style="text-align:left;">Net kết nối</th><th style="text-align:center;">Mức điện áp</th><th style="text-align:left;">Mô tả &amp; Cách đấu nối bảo vệ chân chip</th></tr></thead><tbody><tr><td style="text-align:center;"><b>Pin 1</b></td><td style="text-align:left;"><code>VCC</code></td><td style="text-align:left;"><code>5v1</code></td><td style="text-align:center;"><code>+5.0V</code></td><td style="text-align:left;">Cấp nguồn nuôi bộ phát siêu âm <code>40 kHz</code></td></tr><tr><td style="text-align:center;"><b>Pin 2</b></td><td style="text-align:left;"><code>TRIG</code></td><td style="text-align:left;"><code>HC-SR05.1</code></td><td style="text-align:center;"><code>3.3V</code></td><td style="text-align:left;">Cắm vào <code>GPIO14</code> (<code>J1_20</code>) của ESP32-S3</td></tr><tr><td style="text-align:center;"><b>Pin 3</b></td><td style="text-align:left;"><code>ECHO</code></td><td style="text-align:left;"><code>HC-SR05.2</code></td><td style="text-align:center;"><code>5.0V -&gt; 3.33V</code></td><td style="text-align:left;"><b>Qua cầu phân áp trở:</b> Nối vào 1 đầu <span class="math-inline">R<sub>1</sub></span> (<code>1kΩ</code>), đầu ra nối <code>GPIO13</code> (<code>J1_19</code>) và <span class="math-inline">R<sub>2</sub></span> (<code>2kΩ</code>) xuống GND</td></tr><tr><td style="text-align:center;"><b>Pin 4</b></td><td style="text-align:left;"><code>OUT</code></td><td style="text-align:left;"><i>Bỏ trống (NC)</i></td><td style="text-align:center;"><code>--</code></td><td style="text-align:left;">Chân chuyển chế độ của HY-SRF05, không cắm vào mass</td></tr><tr><td style="text-align:center;"><b>Pin 5</b></td><td style="text-align:left;"><code>GND</code></td><td style="text-align:left;"><code>GND_Logic</code></td><td style="text-align:center;"><code>0V</code></td><td style="text-align:left;">Chân mass thực sự của cảm biến</td></tr></tbody></table>
+<h4 class="sec3-title">4.3.7. Bảng 7 — Cảm biến Laser 2D <code>YDLidar X2</code> (<code>P1</code> - <code>Lida-x2</code>)</h4>
+<p class="tbl-caption">Bảng 4.7: Kết nối Cảm biến Laser 2D YDLidar X2 (P1 — Lida-x2)</p><table class="data-table"><thead><tr><th style="text-align:center;">Chân Header</th><th style="text-align:left;">Tên tín hiệu</th><th style="text-align:left;">Net kết nối</th><th style="text-align:center;">Hướng truyền</th><th style="text-align:left;">Chức năng</th></tr></thead><tbody><tr><td style="text-align:center;"><b>Pin 1</b></td><td style="text-align:left;"><code>VCC</code></td><td style="text-align:left;"><code>5v1</code></td><td style="text-align:center;">Nguồn vào</td><td style="text-align:left;">Cấp nguồn <code>5V</code> nuôi quang học và motor quay (đỉnh <span class="math-inline">&#8805; 1.5<span class="math-text">A</span></span>)</td></tr><tr><td style="text-align:center;"><b>Pin 2</b></td><td style="text-align:left;"><code>TX</code></td><td style="text-align:left;"><code>LIDA-TX</code></td><td style="text-align:center;">Lidar <span class="math-inline">&#8594;</span> ESP32</td><td style="text-align:left;">Nối vào <code>GPIO11</code> (<code>J1_17</code> - UART RX2 của ESP32-S3)</td></tr><tr><td style="text-align:center;"><b>Pin 3</b></td><td style="text-align:left;"><code>M_EN</code> / <code>M_CTR</code></td><td style="text-align:left;"><code>LIDA-EN</code></td><td style="text-align:center;">ESP32 <span class="math-inline">&#8594;</span> Lidar</td><td style="text-align:left;">Nối vào <code>GPIO12</code> (<code>J1_18</code> - Bật/tắt motor quét)</td></tr><tr><td style="text-align:center;"><b>Pin 4</b></td><td style="text-align:left;"><code>GND</code></td><td style="text-align:left;"><code>GND_Logic</code></td><td style="text-align:center;"><code>0V</code></td><td style="text-align:left;">Mass hệ thống logic</td></tr></tbody></table>
+<h4 class="sec3-title">4.3.8. Bảng 8 — Cảm biến Góc Từ 360° <code>AS5600</code> (<code>P2</code> - Header 4 Chân <code>2.54 mm</code>) &amp; Lưu ý đấu nối <code>ESP32-CAM</code></h4>
+<ul><li><b>Vị trí trên PCB (<code>PCB1.PcbDoc</code>):</b> Đặt <code>P2</code> ở cạnh trên bo mạch, ngay sát bên cạnh Header <code>P1</code> (<code>YDLidar X2</code>) và đầu trên của <code>PCA9685</code> (<code>U1</code>) để đi dây bus I2C cực ngắn (<span class="math-inline">~ 10<span class="math-text"> mm</span></span>), hạn chế nhảy Via.</li><li><b>Trên bo <code>AS5600</code> (nằm trên nóc Cabin):</b> Hàn nối tắt chân <code>DIR</code> trực tiếp sang <code>GND</code> để cố định chiều tăng góc thuận kim đồng hồ (<code>0° -&gt; 360°</code>); hai chân <code>OUT</code> và <code>GPO</code> bỏ trống; chỉ cần kéo đúng 4 sợi dây xuống <code>P2</code>.</li></ul>
+<p class="tbl-caption">Bảng 4.8: Kết nối Cảm biến góc từ 360° AS5600 (P2 — Header 4 chân 2.54 mm)</p><table class="data-table"><thead><tr><th style="text-align:center;">Chân Header <code>P2</code> (PCB)</th><th style="text-align:center;">Nối tới chân <code>AS5600</code></th><th style="text-align:center;">Tên Net (<code>Sheet1.SchDoc</code>)</th><th style="text-align:left;">Kết nối về ESP32-S3 / PCA9685</th><th style="text-align:left;">Mức điện áp &amp; Quy tắc đi dây PCB</th></tr></thead><tbody><tr><td style="text-align:center;"><b>Pin 1</b></td><td style="text-align:center;"><code>VCC</code></td><td style="text-align:center;"><code>M1.1</code> <i>(hoặc <code>3V3</code>)</i></td><td style="text-align:left;">Chân <code>3V3</code> (<code>J1_1</code> / <code>J1_2</code>) của ESP32-S3 <i>(hoặc <code>5v1</code> nếu giữ nguyên <code>R1</code> trên bo AS5600)</i></td><td style="text-align:left;"><code>3.3V DC</code> (Độ rộng đường mạch: <code>0.5 mm</code>)</td></tr><tr><td style="text-align:center;"><b>Pin 2</b></td><td style="text-align:center;"><code>GND</code> <i>(+ nối tắt <code>DIR</code> vào <code>GND</code>)</i></td><td style="text-align:center;"><code>GND_Logic</code></td><td style="text-align:left;">Mass chung hệ thống logic (<code>GND</code>)</td><td style="text-align:left;"><code>0V</code> (Phủ đồng Polygon Pour <code>GND_Logic</code> trực tiếp vào chân)</td></tr><tr><td style="text-align:center;"><b>Pin 3</b></td><td style="text-align:center;"><code>SCL</code></td><td style="text-align:center;"><code>SV1.1</code></td><td style="text-align:left;">Nối chung <code>GPIO10</code> (<code>J1_16</code>) &amp; <code>SCL_1</code> của <code>PCA9685</code></td><td style="text-align:left;"><code>3.3V</code> I2C Clock <code>400 kHz</code> (Độ rộng <code>0.3 – 0.4 mm</code>, đi song song <code>SDA</code>)</td></tr><tr><td style="text-align:center;"><b>Pin 4</b></td><td style="text-align:center;"><code>SDA</code></td><td style="text-align:center;"><code>SV1.2</code></td><td style="text-align:left;">Nối chung <code>GPIO6</code> (<code>J1_6</code>) &amp; <code>SDA_1</code> của <code>PCA9685</code></td><td style="text-align:left;"><code>3.3V</code> I2C Data (<code>0.3 – 0.4 mm</code>). Địa chỉ I2C <code>AS5600 = 0x36</code>, không trùng <code>PCA9685 = 0x40</code></td></tr></tbody></table>
+<ul><li><b>Đấu nối <code>AI-Thinker ESP32-CAM</code>:</b> Cấp nguồn <code>5V</code> từ mạch Buck <code>5.1V</code> (<code>PS1</code>), nối <code>GND</code> chung mass toàn xe; chân <code>GPIO 0</code> nối <code>GND</code> khi nạp code qua mạch nạp USB-TTL và tháo ra khi chạy thực tế (Run Mode).</li></ul>
+<h3 class="sec2-title">4.4. File khai báo chân phần cứng cố định (<code>PinMap_AGV.h</code>)</h3>
+<p class="body-p">File khai báo chân cố định khớp 100% với PCB đã thiết kế và đặt gia công:</p>
+<pre class="code-block">#ifndef PINMAP_AGV_H
+#define PINMAP_AGV_H
+
+// ==========================================
+// 1. ĐỘNG CƠ CẦU TRƯỚC (DRIVER TB6612 #1)
+// ==========================================
+#define M1_PWM_PIN    21    // Động cơ 1 (Trước-Trái) - Xung PWM
+#define M1_IN1_PIN    48    // Động cơ 1 - Chiều quay AIN1
+#define M1_IN2_PIN    47    // Động cơ 1 - Chiều quay AIN2
+
+#define M2_PWM_PIN    36    // Động cơ 2 (Trước-Phải) - Xung PWM (Lưu ý: Tắt PSRAM khi nạp)
+#define M2_IN1_PIN    45    // Động cơ 2 - Chiều quay BIN1
+#define M2_IN2_PIN    35    // Động cơ 2 - Chiều quay BIN2 (Lưu ý: Tắt PSRAM khi nạp)
+
+// ==========================================
+// 2. ĐỘNG CƠ CẦU SAU (DRIVER TB6612 #2)
+// ==========================================
+#define M3_PWM_PIN    38    // Động cơ 3 (Sau-Trái) - Xung PWM
+#define M3_IN1_PIN    40    // Động cơ 3 - Chiều quay AIN1
+#define M3_IN2_PIN    39    // Động cơ 3 - Chiều quay AIN2
+
+#define M4_PWM_PIN    2     // Động cơ 4 (Sau-Phải) - Xung PWM
+#define M4_IN1_PIN    41    // Động cơ 4 - Chiều quay BIN1
+#define M4_IN2_PIN    42    // Động cơ 4 - Chiều quay BIN2
+
+// ==========================================
+// 3. BUS I2C KÉP: 16 SERVO (PCA9685) + CẢM BIẾN GÓC 360° (AS5600)
+// ==========================================
+#define I2C_SDA_PIN       6     // Chân dữ liệu SDA (Net SV1.2 - Dùng chung PCA9685 &amp; AS5600)
+#define I2C_SCL_PIN       10    // Chân xung nhịp SCL (Net SV1.1 - Dùng chung PCA9685 &amp; AS5600)
+#define PCA9685_I2C_ADDR  0x40  // Địa chỉ I2C của Module 16 Kênh Servo PCA9685 (U1)
+#define AS5600_I2C_ADDR   0x36  // Địa chỉ I2C của Cảm biến góc từ 360° AS5600 (P2)
+
+// ==========================================
+// 4. MẮT QUÉT 2D LIDAR (YDLIDAR X2)
+// ==========================================
+#define LIDAR_RX_PIN  11    // Nhận dữ liệu PointCloud từ Lidar TX
+#define LIDAR_EN_PIN  12    // Bật / tắt motor quay quét
+
+// ==========================================
+// 5. CẢM BIẾN SIÊU ÂM TRÁNH VA CHẠM (HC-SR05)
+// ==========================================
+#define SONAR_TRIG_PIN 14   // Chân phát xung Trigger
+#define SONAR_ECHO_PIN 13   // Chân nhận xung Echo (qua cầu phân áp 1k:2k)
+
+#endif // PINMAP_AGV_H</pre>
+<h3 class="sec2-title">4.5. Lưu ý sống còn về <code>GPIO35</code> / <code>GPIO36</code> &amp; tắt PSRAM khi nạp code ESP32-S3</h3>
+<div class="callout"><b>CỰC KỲ QUAN TRỌNG VỀ BỘ NHỚ PSRAM:</b><br/>Vì <code>GPIO35</code> và <code>GPIO36</code> trên phiên bản <code>ESP32-S3 N16R8</code> được nối nội bộ vào đường dữ liệu của bộ nhớ Octal PSRAM:<br/>Khi biên dịch và nạp code trên Arduino IDE, <b>BẮT BUỘC</b> chọn:<br/><b><code>Tools</code> <span class="math-inline">&#8594;</span> <code>PSRAM</code> <span class="math-inline">&#8594;</span> <code>Disabled</code> (Tắt PSRAM)</b>.<br/>Khi tắt PSRAM, chip ESP32-S3 giải phóng hoàn toàn 2 chân này để xuất xung PWM (<code>GPIO36</code>) và chiều quay <code>BIN2</code> (<code>GPIO35</code>) cho Động cơ 2 (<code>M2</code>) ổn định mà không bị treo hoặc panic reset.</div>
+<h3 class="sec2-title">4.6. Hồ sơ đặt gia công PCB thực tế &amp; Kết quả kiểm tra Altium DRC</h3>
+<h4 class="sec3-title">4.6.1. Thông số đặt gia công mạch in thực tế (<code>yeu-cau-bao-gia-pcb.txt</code> &amp; <code>In_PCB/</code>)</h4>
+<ul><li><b>Đơn vị gia công:</b> <code>DATMACHINPCB.COM</code> (lưu kèm chứng từ <code>In_PCB/invoice.pdf</code> và <code>In_PCB/salesContract.pdf</code>).</li><li><b>Cấu hình đặt mạch:</b> 2 lớp · <code>90 × 150 mm</code> · số lượng <code>5 mạch</code>.</li><li><b>Vật liệu &amp; hoàn thiện:</b> <code>FR-4</code> · dày <code>1.6 mm</code> · sơn phủ xanh lá · đồng <code>1 oz</code> · bề mặt mạ thiếc chì (<code>HASL with lead</code>) · kiểm tra điện 100% (<code>E-test</code>).</li><li><b>Chi phí tham khảo tiền diện tích:</b> <code>124.875 ₫</code> (chưa gồm chi phí thiết lập đơn hàng).</li><li><b>Gói Gerber xuất xưởng:</b> <code>PCB_AGV_Mecanum.zip</code> và <code>PCB_AGV_v2.zip</code> trong <code>Project Outputs for xe_tu_hanh/</code>.</li></ul>
+<h4 class="sec3-title">4.6.2. Báo cáo kiểm tra quy tắc thiết kế Altium DRC (<code>Design Rule Check - PCB1.html</code>, <code>19/11/2026 02:32:08 AM</code>)</h4>
+<p class="tbl-caption">Bảng 4.9: Kết quả kiểm tra quy tắc thiết kế Altium DRC (PCB1.PcbDoc — 19/11/2026)</p><table class="data-table"><thead><tr><th style="text-align:left;">Quy tắc kiểm tra (Rule)</th><th style="text-align:left;">Ngưỡng cấu hình</th><th style="text-align:center;">Số vi phạm</th><th style="text-align:center;">Trạng thái</th></tr></thead><tbody><tr><td style="text-align:left;">Clearance Constraint</td><td style="text-align:left;"><code>Gap = 0.35 mm</code></td><td style="text-align:center;"><code>0</code></td><td style="text-align:center;">Đạt</td></tr><tr><td style="text-align:left;">Short-Circuit Constraint</td><td style="text-align:left;"><code>Allowed = No</code></td><td style="text-align:center;"><code>0</code></td><td style="text-align:center;">Đạt</td></tr><tr><td style="text-align:left;">Width Constraint</td><td style="text-align:left;"><code>Min = 0.5 mm</code>, <code>Max = 2.5 mm</code>, <code>Preferred = 2 mm</code></td><td style="text-align:center;"><code>0</code></td><td style="text-align:center;">Đạt</td></tr><tr><td style="text-align:left;">Routing Topology / Power Plane Connect</td><td style="text-align:left;">Shortest / Relief (<code>0.508 mm</code>, 4 entries)</td><td style="text-align:center;"><code>0</code></td><td style="text-align:center;">Đạt</td></tr><tr><td style="text-align:left;">Hole Size / Hole To Hole Clearance</td><td style="text-align:left;"><code>0.025 – 4 mm</code> / Gap <code>0.254 mm</code></td><td style="text-align:center;"><code>0</code></td><td style="text-align:center;">Đạt</td></tr><tr><td style="text-align:left;">Minimum Solder Mask Sliver</td><td style="text-align:left;"><code>Gap = 0.1 mm</code></td><td style="text-align:center;"><code>0</code></td><td style="text-align:center;">Đạt</td></tr><tr><td style="text-align:left;">Height Constraint</td><td style="text-align:left;"><code>Min = 0 mm</code>, <code>Max = 25.4 mm</code>, <code>Pref = 12.7 mm</code></td><td style="text-align:center;"><code>0</code></td><td style="text-align:center;">Đạt</td></tr><tr><td style="text-align:left;"><b>Un-Routed Net Constraint</b></td><td style="text-align:left;"><code>(All)</code></td><td style="text-align:center;"><b><code>3</code></b></td><td style="text-align:center;"><b>Cần lưu ý kiểm tra khi hàn mạch</b></td></tr><tr><td style="text-align:left;"><b>Net Antennae</b></td><td style="text-align:left;"><code>Tolerance = 0 mm</code></td><td style="text-align:center;"><b><code>1</code></b></td><td style="text-align:center;"><b>Cần lưu ý kiểm tra khi hàn mạch</b></td></tr></tbody></table>
+<ul><li><b>Chi tiết 4 điểm cảnh báo DRC ghi nhận ở bản <code>19/11/2026</code>:</b><ol><li><code>Un-Routed Net (GND_Logic)</code>: Giữa Pad <code>U1-GND_13 (140.716 mm, 66.548 mm)</code> (Multi-Layer) và Via <code>(142.6 mm, 66.6 mm)</code>.</li><li><code>Un-Routed Net (GND_Logic)</code>: Giữa Pad <code>U1-GND_9 (140.716 mm, 51.308 mm)</code> (Multi-Layer) và Via <code>(142.6 mm, 50.6 mm)</code>.</li><li><code>Un-Routed Net (GND_Logic)</code>: Giữa Pad <code>U4-3 (20.701 mm, 42.418 mm)</code> (Multi-Layer) và Via <code>(22.6 mm, 42.6 mm)</code>.</li><li><code>Net Antennae</code>: Via <code>(104.6 mm, 70.6 mm)</code> từ Top Layer sang Bottom Layer. <i>(Ghi chú: 3 cảnh báo Un-Routed đều thuộc vùng chân <code>GND_Logic</code> của thanh <code>PCA9685</code> (<code>U1</code>) và chân <code>3</code> <code>GND</code> của <code>TB6612 #2</code> (<code>U4</code>). Khi lắp ráp thực tế trên mạch đã in, cần đo thông mạch bằng đồng hồ VOM các chân này về <code>GND_Logic</code> / <code>GND_PWR</code> và câu dây bổ sung nếu lớp phủ đồng bị hở).</i></li></ol></li></ul>
+<h2 class="chapter-title">CHƯƠNG 5: DỮ LIỆU HUẤN LUYỆN &amp; KẾT QUẢ MÔ HÌNH AI</h2>
+<h3 class="sec2-title">5.1. Kho dữ liệu ảnh sạch thu thập cho YOLOv8 (<code>data/dataset_thung_hang/</code>)</h3>
+<ul><li><b>Số lượng ảnh đã thu thập tại chỗ:</b> <b><code>175</code> ảnh <code>.jpg</code></b> chụp thực tế từ luồng <code>ESP32-CAM</code> (<code>latest_raw_frame</code> sạch, không dính overlay chữ FPS hay khung bounding box) vào ngày <code>12/11/2026</code>.</li><li><b>Cơ chế thu thập:</b> Thông qua bộ API tích hợp sẵn (<code>/api/dataset/capture_one</code>, <code>/api/dataset/toggle_auto</code>, <code>/api/dataset/status</code>) và các nút trên Web Dashboard.</li></ul>
+<h3 class="sec2-title">5.2. Cấu hình &amp; siêu tham số huấn luyện mô hình <code>train_advanced</code> (<code>args.yaml</code>)</h3>
+<p class="body-p">Dữ liệu được gán nhãn và huấn luyện thành công thành mô hình nhận diện thùng hàng tùy biến lưu tại <code>models/best.pt</code> (<code>52.031.506 bytes</code> <span class="math-inline">&#8776; 49.62<span class="math-text"> MiB</span></span>, bản sao gốc nằm tại <code>data/train/content/runs/detect/train_advanced/weights/best.pt</code>):</p>
+<p class="tbl-caption">Bảng 5.1: Cấu hình và siêu tham số huấn luyện mô hình YOLOv8m (train_advanced)</p><table class="data-table"><thead><tr><th style="text-align:left;">Tham số huấn luyện (<code>args.yaml</code>)</th><th style="text-align:left;">Giá trị cấu hình</th></tr></thead><tbody><tr><td style="text-align:left;"><code>task</code> / <code>mode</code></td><td style="text-align:left;"><code>detect</code> / <code>train</code></td></tr><tr><td style="text-align:left;"><code>model</code> (Pretrained Backbone)</td><td style="text-align:left;"><code>yolov8m.pt</code> (<code>pretrained: true</code>)</td></tr><tr><td style="text-align:left;"><code>data</code></td><td style="text-align:left;"><code>/content/carton_dataset-1/data.yaml</code></td></tr><tr><td style="text-align:left;"><code>epochs</code> / <code>patience</code></td><td style="text-align:left;"><code>300</code> (Early stopping <code>patience = 50</code>, dừng ở Epoch <code>146</code>)</td></tr><tr><td style="text-align:left;"><code>batch</code> / <code>imgsz</code></td><td style="text-align:left;"><code>16</code> / <code>640</code></td></tr><tr><td style="text-align:left;"><code>amp</code> / <code>optimizer</code></td><td style="text-align:left;"><code>true</code> / <code>auto</code> (<code>lr0 = 0.01</code>, <code>lrf = 0.01</code>, <code>momentum = 0.937</code>, <code>weight_decay = 0.0005</code>)</td></tr><tr><td style="text-align:left;"><code>augment</code></td><td style="text-align:left;"><code>true</code> (<code>mosaic = 1.0</code>, <code>close_mosaic = 10</code>, <code>fliplr = 0.5</code>, <code>scale = 0.5</code>, <code>translate = 0.1</code>, <code>erasing = 0.4</code>, <code>auto_augment = randaugment</code>, <code>hsv_h = 0.015</code>, <code>hsv_s = 0.7</code>, <code>hsv_v = 0.4</code>)</td></tr><tr><td style="text-align:left;"><code>loss weights</code></td><td style="text-align:left;"><code>box = 7.5</code>, <code>cls = 0.5</code>, <code>dfl = 1.5</code></td></tr></tbody></table>
+<h3 class="sec2-title">5.3. Kết quả định lượng theo các mốc Epoch (<code>results.csv</code>) &amp; biểu đồ đánh giá</h3>
+<p class="body-p">Quá trình huấn luyện chạy đến <b>Epoch <code>146</code></b> (tổng thời gian <code>1307.2 giây</code> <span class="math-inline">&#8776; 21.8<span class="math-text"> phút</span></span> trên GPU Colab), các chỉ số đánh giá chính xác ghi nhận từ <code>results.csv</code>:</p>
+<p class="tbl-caption">Bảng 5.2: Kết quả định lượng mô hình YOLOv8m theo các mốc Epoch (results.csv)</p><table class="data-table"><thead><tr><th style="text-align:center;">Epoch</th><th style="text-align:center;">Precision (B)</th><th style="text-align:center;">Recall (B)</th><th style="text-align:center;">mAP@50 (B)</th><th style="text-align:center;">mAP@50-95 (B)</th><th style="text-align:center;"><code>val/box_loss</code></th><th style="text-align:center;"><code>val/cls_loss</code></th><th style="text-align:left;">Ghi chú mốc huấn luyện</th></tr></thead><tbody><tr><td style="text-align:center;"><b>1</b></td><td style="text-align:center;"><code>0.6000</code></td><td style="text-align:center;"><code>0.1150</code></td><td style="text-align:center;"><code>0.0602</code></td><td style="text-align:center;"><code>0.0340</code></td><td style="text-align:center;"><code>1.4145</code></td><td style="text-align:center;"><code>12.6332</code></td><td style="text-align:left;">Khởi tạo epoch đầu</td></tr><tr><td style="text-align:center;"><b>15</b></td><td style="text-align:center;"><code>0.8693</code></td><td style="text-align:center;"><code>0.7807</code></td><td style="text-align:center;"><code>0.8562</code></td><td style="text-align:center;"><code>0.6367</code></td><td style="text-align:center;"><code>0.7874</code></td><td style="text-align:center;"><code>0.9363</code></td><td style="text-align:left;">Vượt mốc 85% mAP50</td></tr><tr><td style="text-align:center;"><b>30</b></td><td style="text-align:center;"><code>0.9121</code></td><td style="text-align:center;"><code>0.8716</code></td><td style="text-align:center;"><code>0.9048</code></td><td style="text-align:center;"><code>0.6383</code></td><td style="text-align:center;"><code>0.7412</code></td><td style="text-align:center;"><code>0.5360</code></td><td style="text-align:left;">Vượt mốc 90% mAP50</td></tr><tr><td style="text-align:center;"><b>60</b></td><td style="text-align:center;"><code>0.8941</code></td><td style="text-align:center;"><code>0.8883</code></td><td style="text-align:center;"><b><code>0.9334</code></b></td><td style="text-align:center;"><code>0.6708</code></td><td style="text-align:center;"><code>0.6521</code></td><td style="text-align:center;"><code>0.4710</code></td><td style="text-align:left;"><b>Đạt đỉnh mAP@50 cao nhất (<code>93.34%</code>)</b></td></tr><tr><td style="text-align:center;"><b>96</b></td><td style="text-align:center;"><code>0.9430</code></td><td style="text-align:center;"><code>0.8221</code></td><td style="text-align:center;"><code>0.9134</code></td><td style="text-align:center;"><b><code>0.6966</code></b></td><td style="text-align:center;"><code>0.6268</code></td><td style="text-align:center;"><code>0.4656</code></td><td style="text-align:left;"><b>Đạt đỉnh mAP@50-95 cao nhất (<code>69.66%</code>)</b></td></tr><tr><td style="text-align:center;"><b>112</b></td><td style="text-align:center;"><code>0.9070</code></td><td style="text-align:center;"><b><code>0.9308</code></b></td><td style="text-align:center;"><code>0.9293</code></td><td style="text-align:center;"><code>0.6923</code></td><td style="text-align:center;"><code>0.6110</code></td><td style="text-align:center;"><code>0.4158</code></td><td style="text-align:left;"><b>Đạt đỉnh Recall cao nhất (<code>93.08%</code>)</b></td></tr><tr><td style="text-align:center;"><b>143</b></td><td style="text-align:center;"><b><code>0.9679</code></b></td><td style="text-align:center;"><code>0.8491</code></td><td style="text-align:center;"><code>0.8905</code></td><td style="text-align:center;"><code>0.6931</code></td><td style="text-align:center;"><b><code>0.5520</code></b></td><td style="text-align:center;"><code>0.4372</code></td><td style="text-align:left;">Độ chính xác nhận diện rất cao, <code>val/box_loss</code> thấp nhất</td></tr><tr><td style="text-align:center;"><b>146</b></td><td style="text-align:center;"><code>0.9639</code></td><td style="text-align:center;"><code>0.7979</code></td><td style="text-align:center;"><code>0.8990</code></td><td style="text-align:center;"><code>0.6722</code></td><td style="text-align:center;"><code>0.6162</code></td><td style="text-align:center;"><code>0.5301</code></td><td style="text-align:left;">Epoch dừng huấn luyện (Early Stopping)</td></tr></tbody></table>
+<p class="body-p">Toàn bộ biểu đồ trực quan kết quả huấn luyện được lưu tại <code>data/train/content/runs/detect/train_advanced/</code>:</p>
+<ul><li>Đường cong đánh giá: <code>BoxF1_curve.png</code>, <code>BoxPR_curve.png</code>, <code>BoxP_curve.png</code>, <code>BoxR_curve.png</code>.</li><li>Ma trận nhầm lẫn &amp; phân bố nhãn: <code>confusion_matrix.png</code>, <code>confusion_matrix_normalized.png</code>, <code>labels.jpg</code>, <code>results.png</code>.</li><li>Ảnh kiểm chứng batch train/val: <code>train_batch0..2.jpg</code>, <code>val_batch0_labels.jpg</code>, <code>val_batch0_pred.jpg</code>, <code>val_batch1_labels.jpg</code>, <code>val_batch1_pred.jpg</code>.</li></ul>
+<h3 class="sec2-title">5.4. Dữ liệu thực nghiệm Imitation Learning &amp; hiệu chuẩn định vị BLE Beacon</h3>
+<ul><li><b>Tập dữ liệu lái mẫu Imitation Learning (<code>data/nav_imitation_dataset.csv</code>):</b> Hiện có <b><code>454</code> dòng</b> (bao gồm 1 dòng tiêu đề + <code>453</code> mẫu lái thực tế đã ghi nhận), đã huấn luyện ra mô hình chính sách điều hướng <code>models/nav_policy.pt</code> (<code>63.797 bytes</code>). <i>(Lưu ý: mã nguồn <code>src/nav_imitation_ai.py</code> đang trong quá trình tối ưu nên tạm chưa gộp ở Chương 6; script CLI huấn luyện cố định <code>src/train_nav_ai.py</code> được báo cáo ở mục 6.4).</i></li><li><b>Thông số hiệu chuẩn trạm định vị BLE Beacon (<code>beacon_calib.json</code>):</b></li></ul>
+<pre class="code-block">  {
+    &quot;tx_power_1m&quot;: -59.0,
+    &quot;path_loss_n&quot;: 1.63,
+    &quot;calib_rssi_1m&quot;: -59.0,
+    &quot;calib_rssi_2m&quot;: -63.9
+  }</pre>
+<p class="body-p">Các tham số thực đo tại khoảng cách <code>1 m</code> (<code>-59.0 dBm</code>) và <code>2 m</code> (<code>-63.9 dBm</code>) cho hệ số suy hao đường truyền <code>path_loss_n = 1.63</code> dùng trong bộ lọc khoảng cách vùng kho (<code>zone_radius_cm = 200</code>).</p>
+<h2 class="chapter-title">CHƯƠNG 6: BÁO CÁO MÃ NGUỒN CHI TIẾT CÁC MODULE CỐ ĐỊNH (KHÔNG CẦN SỬA CODE)</h2>
+<p class="body-p">Chương này báo cáo chi tiết kiến trúc lập trình, giải thuật, tham số, hàm/lớp và luồng xử lý của toàn bộ các tệp mã nguồn <b>đã ổn định, cố định</b> trong dự án (không nằm trong danh sách các file đang fix lỗi).</p>
+<h3 class="sec2-title">6.1. Nhóm Mã Nguồn Vẽ &amp; Dựng Hình CAD 2D/3D Tự Động (Cố định)</h3>
+<h4 class="sec3-title">6.1.1. Mô hình tham số OpenSCAD — <code>Bao_Cao/2_Thiet_Ke_3D_CAD/Thiet_Ke_AGV_3D.scad</code> (<code>122</code> dòng)</h4>
+<ul><li><b>Mục đích:</b> Định nghĩa mô hình 3D tham số bằng mã nguồn OpenSCAD/FreeCAD với độ phân giải đường cong <code>$fn = 40</code>, đơn vị <code>mm</code>.</li><li><b>Bảng biến kích thước tham số toàn cục:</b><ul><li><code>total_L = 350</code>, <code>total_W = 250</code>, <code>well_depth = 45</code>, <code>well_length = 96</code> (tạo lòng trong <code>inner_W = 160 mm</code> chừa 4 hốc bánh xe).</li><li><code>cab_L = 100</code>, <code>cab_H = 100</code>, <code>wall_H = 50</code>, <code>vbar_size = 25</code>, <code>vbar_thick = 2.0</code>, <code>turntable_size = 71</code>.</li><li>Cao độ chuẩn: <code>ground_clear = 30</code>, <code>bay_H = 45</code>, <code>bed_Z = 75</code>, <code>roof_Z = 175</code>.</li></ul></li><li><b>5 Module hình học chính:</b><ol><li><code>slotted_vbar(len, s, t)</code>: Dựng thanh sắt chữ L có dãy lỗ đục dọc 2 cánh đường kính <code>6.5 mm</code>, bước lỗ <code>20 mm</code>.</li><li><code>servo_mg996r()</code>: Dựng thân Servo <code>40.3 × 20.0 × 36.6 mm</code>, tai bắt ốc <code>53.6 × 19.5 × 2.5 mm</code>, cổ trục Ø12 mm và nhông đồng 25T cao tổng <code>47.6 mm</code>.</li><li><code>lazy_susan_turntable(sz, yaw_deg)</code>: Dựng 2 tấm vuông <code>71 × 71 × 2.2 mm</code> kẹp vòng bi tròn ở giữa (<code>d = sz * 0.75</code>, cao <code>3.5 mm</code>).</li><li><code>pcb_150x90_altium()</code>: Dựng board <code>150 × 90 × 1.6 mm</code>, khoét 4 lỗ Ø3.2 mm tại <code>(5,5), (5,85), (145,5), (145,85)</code>, kèm các khối linh kiện <code>ESP32-S3</code>, <code>2×TB6612</code>, <code>2×LM2596</code> và <code>PCA9685</code>.</li><li><code>agv_inventor_assembly()</code>: Lắp ráp 2 dầm dọc gầm tại <code>Y = 45</code> và <code>Y = 180</code>, 4 dầm ngang tại <code>X = 0, 113, 212, 325</code>, khung sàn trên, 4 trụ Cabin, cụm mâm xoay tại <code>(45, 125, 175)</code> và PCB đặt ở <code>(125, 80, 44)</code>.</li></ol></li></ul>
+<h4 class="sec3-title">6.1.2. Hệ thống COM Automation &amp; Macro VBA dựng 3D Autodesk Inventor 2027</h4>
+<ul><li><b>Các tệp nguồn cố định:</b><ul><li><code>Bao_Cao/2_Thiet_Ke_3D_CAD/Inventor_CAD_AGV/build_inventor_agv.vbs</code> (<code>452</code> dòng VBScript) &amp; bản sao trong <code>Inventor_CAD_Files/build_inventor_agv.vbs</code>.</li><li><code>Bao_Cao/2_Thiet_Ke_3D_CAD/Inventor_CAD_AGV/Inventor_Macro_Ve_AGV.bas</code> (<code>262</code> dòng VBA Macro chạy trực tiếp bằng <code>ALT+F11 -&gt; F5</code>).</li><li><code>Bao_Cao/2_Thiet_Ke_3D_CAD/1_Click_Ve_Truc_Tiep_Tren_Inventor_2027.bat</code> (<code>14</code> dòng) &amp; <code>Inventor_CAD_AGV/1_Click_Ve_Truc_Tiep_Tren_Inventor_2027.bat</code> (<code>10</code> dòng) gọi <code>cscript.exe //NoLogo &quot;build_inventor_agv.vbs&quot;</code>.</li></ul></li><li><b>Cơ chế hoạt động của <code>build_inventor_agv.vbs</code>:</b><ol><li>Kết nối tới đối tượng COM <code>GetObject(, &quot;Inventor.Application&quot;)</code> hoặc khởi chạy mới <code>CreateObject(&quot;Inventor.Application&quot;)</code>, chờ <code>invApp.Ready</code> tối đa 40 giây, bật <code>SilentOperation = True</code>.</li><li>Hàm <code>mm(val)</code> chia <code>10.0</code> để quy đổi milimét sang centimet (đơn vị nội bộ của Inventor API).</li><li>Bộ hàm tạo hình khối trên mặt phẳng <code>XY</code> (<code>WorkPlanes.Item(3)</code>): <code>AddBoxMM</code>, <code>AddCylZ_MM</code>, <code>AddSlottedVBarX/Y/Z</code> (đục lỗ Ø6.4 mm bước <code>25 mm</code>), <code>AddMG996RAt</code>, <code>SetPartColorRGB</code>.</li><li>Tự động xuất 6 file chi tiết <code>.ipt</code> và ghép vào file lắp ráp tổng thể <code>AGV_Xe_Tai_Dau_Vuong_Assembly.iam</code> (đặt <code>occ1.Grounded = True</code> cho khung xe chính, chuyển hiển thị <code>kShadedWithEdgesRendering</code>, <code>GoHome()</code>, <code>Fit()</code>).</li></ol></li></ul>
+<h4 class="sec3-title">6.1.3. Trình xem CAD 3D tương tác Three.js — <code>Bao_Cao/2_Thiet_Ke_3D_CAD/Thiet_Ke_3D_AGV.html</code> (<code>1682</code> dòng)</h4>
+<ul><li><b>Các nhóm hàm cốt lõi:</b><ul><li>Dựng chi tiết 3D: <code>createSlottedSteelTexture()</code>, <code>createSlottedVBar()</code>, <code>createCornerGussetPlate()</code>, <code>createMG996RServo()</code>, <code>createMultiPurposeServoBracket()</code>, <code>createDetailedTurntableAssembly(71)</code>, <code>createDetailedGearGripper(54)</code>, <code>createDimensionLine3D()</code>, <code>createExplodedTrail()</code>.</li><li>Điều khiển giao diện &amp; tương tác: <code>setCameraView(mode)</code> (Iso, Top, Side, Front, Soi gầm &amp; hốc bánh), <code>focusPart()</code>, <code>toggleExplodeQuick()</code> (bung lắp ráp), <code>startPickAndPlaceDemo()</code> (mô phỏng động học gắp hàng), <code>toggleGroup()</code>.</li><li>Kỹ thuật &amp; xuất xưởng: <code>populateBOMTable()</code> (xuất bảng vật tư BOM), <code>draw2DBlueprintSheets()</code> (vẽ bản vẽ kỹ thuật 2D <code>.IDW</code> tiêu chuẩn ISO/TCVN với 4 hình chiếu: Top View, Side Section View, Detail A Mâm xoay + AS5600, Detail B Các khớp cánh tay &amp; kẹp bánh răng), và <code>exportSTL()</code> (xuất file 3D <code>.STL</code>).</li></ul></li></ul>
+<h4 class="sec3-title">6.1.4. Bản vẽ phác thảo 2D SVG &amp; bảng phôi — <code>Bao_Cao/1_Tai_Lieu_Bao_Cao/Ban_Ve_Phac_Thao_2D_Khung_Xe_AGV.html</code> (<code>363</code> dòng)</h4>
+<ul><li>Sử dụng 4 đồ họa <code>&lt;svg&gt;</code> tỷ lệ thực <code>1px = 1mm</code> trên lưới nền <code>20×20 mm</code>:<ol><li>Hình chiếu bằng khung gầm &amp; 4 hốc bánh xe (<code>L = 350 mm</code>, <code>W = 250 mm</code>, 4 hốc <code>45×96 mm</code>, PCB <code>150×90 mm</code>).</li><li>Hình chiếu cạnh &amp; bố trí tầng (<code>Side View</code>, gầm <code>30 mm</code>, khoang kỹ thuật <code>45 mm</code>, thùng <code>50 mm</code>, đỉnh nóc Cabin <code>175 mm</code>, wheelbase <code>220 mm</code>).</li><li>Mặt bằng khoan lỗ nóc Cabin (<code>100×250 mm</code>, Mâm xoay <code>71×71</code>, <code>YDLidar X2</code> cách trái <code>50 mm</code>, cách tâm đế tay <code>75 mm</code>).</li><li>Sơ đồ quy tắc lắp con lăn 4 bánh Mecanum <code>80 mm</code> chuẩn chữ <code>X</code> (<code>M1 \</code>, <code>M2 /</code>, <code>M3 /</code>, <code>M4 \</code>).</li></ol></li><li>Tích hợp bảng kê 8 nhóm phôi sắt V lỗ <code>V25×25×2 mm</code> và CSS <code>@media print</code> cho phép in trực tiếp hoặc lưu PDF.</li></ul>
+<h3 class="sec2-title">6.2. Module AI Tự Động Tìm Đường — <code>src/pathfinding_ai.py</code> (<code>498</code> dòng)</h3>
+<p class="body-p">Module quy hoạch quỹ đạo toàn cục, tránh vật cản động và điều khiển bám đường thời gian thực cho xe AGV.</p>
+<h4 class="sec3-title">6.2.1. Cấu trúc 4 lớp (<code>Class</code>) và thông số kỹ thuật</h4>
+<p class="tbl-caption">Bảng 6.1: Cấu trúc 4 lớp và tham số kỹ thuật của module PathfindingAI</p><table class="data-table"><thead><tr><th style="text-align:left;">Lớp (<code>Class</code>)</th><th style="text-align:left;">Vai trò</th><th style="text-align:left;">Tham số &amp; Cơ chế cốt lõi</th></tr></thead><tbody><tr><td style="text-align:left;"><b><code>OccupancyGridMap</code></b></td><td style="text-align:left;">Bản đồ lưới chiếm chỗ 2D</td><td style="text-align:left;">- Kích thước mặc định: <code>200 × 200</code> ô, độ phân giải <code>50.0 mm/ô</code> <span class="math-inline">&#8594;</span> bao quát vùng <code>10 m × 10 m</code>.<br/>- Tọa độ thế giới <code>(0, 0)</code> nằm tại tâm lưới <code>(100, 100)</code>.<br/>- Hàm <code>update_from_lidar()</code>: lọc tia hợp lệ <code>60.0 &lt; d_mm &lt; max_valid_range_mm * 0.95</code> (mặc định <code>5500 mm</code>), đổi tọa độ cực sang Đề-các theo công thức <span class="math-inline"><span class="math-text">rad</span> = <span class="math-text">radians</span>(<span class="math-text">deg</span> - 90.0)</span>.<br/>- <b>Obstacle Inflation:</b> dùng phép giãn hình thái học <code>cv2.dilate</code> với kernel elip bán kính <code>inflation_radius_mm = 220.0 mm</code> (<span class="math-inline">&#8776; 4</span> ô) để tránh va quẹt thân xe.<br/>- <code>find_nearest_free_cell()</code>: tìm ô tự do gần nhất trong bán kính <code>10</code> ô nếu điểm đầu/đích rơi vào vùng đệm an toàn.</td></tr><tr><td style="text-align:left;"><b><code>AStarPlanner</code></b></td><td style="text-align:left;">Bộ tìm đường toàn cục A*</td><td style="text-align:left;">- Tìm đường trên lưới <code>inflated_grid</code> theo <b>8 hướng di chuyển</b>: 4 hướng thẳng (chi phí <code>1.0</code>) và 4 hướng chéo (chi phí <code>1.414</code>).<br/>- Heuristic: Khoảng cách Euclidean <code>math.hypot(dx, dy)</code>.<br/>- <b>Chống cắt góc chéo:</b> Khi đi chéo <code>(dx != 0 and dy != 0)</code>, bắt buộc cả 2 ô kề <code>(cx + dx, cy)</code> và <code>(cx, cy + dy)</code> phải trống (<code>is_cell_free</code>).</td></tr><tr><td style="text-align:left;"><b><code>PathSmoother</code></b></td><td style="text-align:left;">Làm mượt lộ trình</td><td style="text-align:left;">- Dùng thuật toán <b>Bresenham Line-of-Sight</b> (<code>has_line_of_sight</code>) kiểm tra tầm nhìn thẳng trên <code>inflated_grid</code> từ điểm hiện tại tới điểm xa nhất có thể nhìn thẳng để loại bỏ các điểm gãy khúc zíc-zắc dư thừa.</td></tr><tr><td style="text-align:left;"><b><code>PathfindingAI</code></b></td><td style="text-align:left;">Bộ điều khiển bám đường &amp; giám sát an toàn</td><td style="text-align:left;">- Ngưỡng chạm waypoint: <code>waypoint_reached_threshold_mm = 160.0 mm</code>.<br/>- Ngưỡng chạm đích cuối: <code>goal_reached_threshold_mm = 120.0 mm</code>.<br/>- Dung sai hướng: <code>heading_tolerance_deg = 14.0°</code>.<br/>- Cự ly phanh khẩn cấp: <code>emergency_stop_distance_mm = 320.0 mm</code> (quét cung mũi xe <code>345°..359°</code> và <code>0°..15°</code> cộng bù góc <code>robot_theta_deg</code>, bỏ qua nhiễu <code>&lt; 40 mm</code>).<br/>- Chu kỳ vòng lặp bám đường: <code>_navigation_loop()</code> chạy bất đồng bộ bằng <code>asyncio</code>, tự động kích hoạt <b>Dynamic Replanning</b> khi bị kẹt vật cản quá <code>replan_cooldown = 2.5 s</code>.</td></tr></tbody></table>
+<h4 class="sec3-title">6.2.2. Công thức điều khiển bám đường &amp; Sơ đồ luồng <code>PathfindingAI</code></h4>
+<p class="body-p">Tại mỗi bước trong <code>_navigation_loop()</code>:</p>
+<ol><li>Tính vector tới waypoint tiếp theo: <span class="math-inline">&#916; x = x<sub><span class="math-text">wp</span></sub> - x<sub><span class="math-text">robot</span></sub></span>, <span class="math-inline">&#916; y = y<sub><span class="math-text">wp</span></sub> - y<sub><span class="math-text">robot</span></sub></span>.</li><li>Đổi về góc hướng mục tiêu trong hệ quy chiếu <code>slam_mapper</code> (góc <code>0°</code> hướng lên <code>-Y</code>): <div class="math-block"><span class="math-text">target_heading_deg</span> = (<span class="math-text">degrees</span>(<span class="math-text">atan2</span>(&#916; y, &#916; x)) + 90.0)  mod  360.0</div></li><li>Tính sai số góc chuẩn hóa về <span class="math-inline">[-180&#176;, +180&#176;]</span>: <div class="math-block"><span class="math-text">heading_err</span> = (<span class="math-text">target_heading_deg</span> - r<sub>&#952;</sub> + 180.0)  mod  360.0 - 180.0</div><ul><li>Nếu <span class="math-inline">|<span class="math-text">heading_err</span>| > 14&#176;</span>: phát <code>&#x27;D&#x27;</code> (nếu dương) hoặc <code>&#x27;A&#x27;</code> (nếu âm), nghỉ <code>0.08 s</code>.</li><li>Nếu <span class="math-inline">|<span class="math-text">heading_err</span>| &#8804; 14&#176;</span>: phát <code>&#x27;W&#x27;</code> tiến thẳng, nghỉ <code>0.12 s</code>.</li></ul></li></ol>
+
+<div class="diagram-box">
+  <table class="diag-flow">
+    <tr>
+      <td colspan="3" class="flow-step"><b>1. Khởi tạo:</b> <code>set_goal(goal_x, goal_y)</code> &#8594; Cập nhật <b>OccupancyGridMap</b> từ <code>polar_dist_mm</code> + Dilate bán kính <code>220 mm</code></td>
+    </tr>
+    <tr><td colspan="3" class="flow-arrow">&#8595;</td></tr>
+    <tr>
+      <td colspan="3" class="flow-step"><b>2. Quy hoạch:</b> <b>A* Planner</b> (8 hướng, chống cắt góc chéo) &#8594; <i>Không có đường:</i> <code>FAILED</code> | <i>Có đường:</i> <b>PathSmoother</b> (Bresenham)</td>
+    </tr>
+    <tr><td colspan="3" class="flow-arrow">&#8595;</td></tr>
+    <tr>
+      <td colspan="3" class="flow-step"><b>3. Vòng lặp điều khiển:</b> <code>_navigation_loop()</code> (<code>state = NAVIGATING</code>)</td>
+    </tr>
+    <tr><td colspan="3" class="flow-arrow">&#8595;</td></tr>
+    <tr>
+      <td class="flow-branch" style="width:33%;">
+        <b>Nhánh A: Kiểm tra va chạm</b><br/>
+        <code>check_front_obstacle()</code><br/>
+        <i>d &lt; 320 mm</i> ở góc 345&#176;..15&#176;<br/>
+        &#8595;<br/>
+        Phát <b>'G'</b> phanh khẩn cấp (0.4s)<br/>
+        <code>state = OBSTACLE_BLOCKED</code><br/>
+        Kẹt &gt; 2.5s &#8594; <b>Dynamic Replanning A*</b>
+      </td>
+      <td class="flow-branch" style="width:34%;">
+        <b>Nhánh B: Kiểm tra chạm đích</b><br/>
+        <code>dist_to_wp &lt;= ngưỡng</code><br/>
+        (160 mm WP / 120 mm Goal)<br/>
+        &#8595;<br/>
+        - Chạm WP giữa &#8594; Tăng <code>current_waypoint_idx</code><br/>
+        - Chạm đích cuối &#8594; Phát <b>'X'</b> dừng xe, <code>REACHED_GOAL</code>
+      </td>
+      <td class="flow-branch" style="width:33%;">
+        <b>Nhánh C: Bám đường động học</b><br/>
+        Tính sai số hướng <code>heading_err</code><br/>
+        &#8595;<br/>
+        - <code>|heading_err| &gt; 14&#176;</code>:<br/>
+        Phát <b>'D'</b> (&gt;0) hoặc <b>'A'</b> (&lt;0)<br/>
+        - <code>|heading_err| &#8804; 14&#176;</code>:<br/>
+        Phát <b>'W'</b> tiến thẳng
+      </td>
+    </tr>
+  </table>
+</div>
+<p class="fig-caption">Hình 6.1: Lưu đồ thuật toán tìm đường A* và điều khiển bám quỹ đạo PathfindingAI</p>
+
+<h3 class="sec2-title">6.3. Module AI Tự Động Cập Cảng Bốc Xếp — <code>src/docking_ai.py</code> (<code>299</code> dòng)</h3>
+<p class="body-p">Module kết hợp <b>Visual Servoing</b> (từ tọa độ 4 đỉnh mã QR trên khung hình Camera <code>320×240</code>) và <b>Lidar Distance Fusion</b> (đo cự ly góc <code>355°..5°</code> theo hướng xe) để tiếp cận và bốc xếp hàng chính xác từng milimét.</p>
+<h4 class="sec3-title">6.3.1. Tham số cấu hình cốt lõi của <code>DockingAI</code></h4>
+<ul><li>Khung hình tham chiếu: <code>320 × 240 px</code>, tâm mục tiêu <code>center_x_target = 160.0 px</code>.</li><li>Vùng dung sai căn tâm (Deadband): <code>deadband_px = 18.0 px</code> (vùng thẳng hướng: <code>142 px – 178 px</code>).</li><li>Khoảng cách dừng cập cảng chuẩn: <code>target_dock_distance_mm = 150.0 mm</code>, dung sai <code>distance_tolerance_mm = 25.0 mm</code> (ngưỡng kích hoạt dừng <code>&lt;= 175.0 mm</code>).</li><li>Khoảng chuyển từ <code>APPROACHING</code> sang <code>PRECISION_DOCK</code>: <code>&lt;= 350.0 mm</code>.</li><li>Timeout mất dấu mã QR: <code>4.5 giây</code> (nếu mất dấu lâu hơn sẽ tự quay lại <code>SEARCHING</code>).</li><li>4 chế độ hành động <code>CARGO_ACTION</code>: <code>&quot;lift&quot;</code> (gửi <code>&#x27;U&#x27;</code>, chờ <code>2.5 s</code>), <code>&quot;drop&quot;</code> (gửi <code>&#x27;J&#x27;</code>, chờ <code>2.5 s</code>), <code>&quot;gripper&quot;</code> (gửi <code>&#x27;G&#x27;</code>, chờ <code>1.8 s</code>), <code>&quot;dock_only&quot;</code> (chỉ đỗ xe, chờ <code>0.5 s</code>).</li></ul>
+<h4 class="sec3-title">6.3.2. Máy trạng thái 6 bước (<code>State Machine</code>)</h4>
+
+<div class="diagram-box">
+  <table class="diag-flow">
+    <tr>
+      <td class="state-cell"><b>IDLE</b><br/><span class="small-note">Chờ lệnh</span></td>
+      <td class="arrow-cell">&#8594;</td>
+      <td class="state-cell"><b>SEARCHING</b><br/><span class="small-note">Xoay quét tìm QR<br/>(8 nhịp 'D' / 12 nhịp 'A')</span></td>
+      <td class="arrow-cell">&#8594;</td>
+      <td class="state-cell"><b>ALIGNING</b><br/><span class="small-note">Visual Servoing<br/>|cx - 160| &#8804; 18 px</span></td>
+      <td class="arrow-cell">&#8594;</td>
+      <td class="state-cell"><b>APPROACHING</b><br/><span class="small-note">Tiến vào trạm<br/>Lidar &#8804; 350 mm</span></td>
+    </tr>
+    <tr>
+      <td colspan="7" class="flow-arrow">&#8595;</td>
+    </tr>
+    <tr>
+      <td class="state-cell"><b>PRECISION_DOCK</b><br/><span class="small-note">Nhấp 'W'/'X'<br/>Lidar &#8804; 175 mm &#8594; 'G'</span></td>
+      <td class="arrow-cell">&#8594;</td>
+      <td class="state-cell"><b>CARGO_ACTION</b><br/><span class="small-note">Thực thi 'U', 'J', 'G'<br/>hoặc Dock-Only</span></td>
+      <td class="arrow-cell">&#8594;</td>
+      <td class="state-cell"><b>UNDOCKING</b><br/><span class="small-note">Lùi 3 nhịp 'S'<br/>+ Dừng 'X'</span></td>
+      <td class="arrow-cell">&#8594;</td>
+      <td class="state-cell"><b>COMPLETED</b><br/><span class="small-note">Hoàn tất chu trình</span></td>
+    </tr>
+    <tr>
+      <td colspan="7" class="callout-note">
+        <b>Cơ chế phục hồi:</b> Ở các trạng thái <code>ALIGNING</code>, <code>APPROACHING</code>, <code>PRECISION_DOCK</code>, nếu mất dấu QR quá <b>4.5 giây</b>, hệ thống quay lại <code>SEARCHING</code> để quét tìm lại.
+      </td>
+    </tr>
+  </table>
+</div>
+<p class="fig-caption">Hình 6.2: Sơ đồ máy trạng thái 6 bước cập cảng và bốc xếp hàng DockingAI</p>
+
+<p class="body-p">Chi tiết từng trạng thái trong <code>_docking_loop()</code>:</p>
+<ol><li><b><code>SEARCHING</code>:</b> Xoay quét xen kẽ (<code>8</code> nhịp <code>&#x27;D&#x27;</code> sau đó <code>12</code> nhịp <code>&#x27;A&#x27;</code>, mỗi nhịp <code>0.3 s</code>) cho tới khi giải mã được QR khớp <code>target_tag</code> (hoặc bất kỳ QR nào nếu <code>target_tag == &quot;&quot;</code>).</li><li><b><code>ALIGNING</code>:</b> Tính <code>cx = sum(p[0])/len(pts)</code>. Nếu <code>offset_x = cx - 160</code> vượt <code>±18 px</code>, phát <code>&#x27;A&#x27;</code> (nếu <code>&lt; 0</code>) hoặc <code>&#x27;D&#x27;</code> (nếu <code>&gt; 0</code>) mỗi <code>0.12 s</code> đến khi vào deadband.</li><li><b><code>APPROACHING</code>:</b> Tiến thẳng bằng <code>&#x27;W&#x27;</code> (<code>0.18 s</code>), đồng thời liên tục kiểm tra nếu <code>|offset_x| &gt; 1.5 × 18 = 27 px</code> thì nắn hướng lại (<code>&#x27;A&#x27;</code>/<code>&#x27;D&#x27;</code>, <code>0.08 s</code>). Khi Lidar phía trước <code>&lt;= 350 mm</code> thì chuyển sang <code>PRECISION_DOCK</code>.</li><li><b><code>PRECISION_DOCK</code>:</b> Nhấp từng bước tiến ngắn (<code>&#x27;W&#x27;</code> <code>0.09 s</code> rồi nhả <code>&#x27;X&#x27;</code> <code>0.15 s</code>) để tránh quán tính vượt quá. Khi <code>front_dist_mm &lt;= 175 mm</code>, phát phanh khẩn cấp <code>&#x27;G&#x27;</code> và chờ <code>0.4 s</code>.</li><li><b><code>CARGO_ACTION</code>:</b> Phát lệnh cơ khí tương ứng (<code>&#x27;U&#x27;</code>, <code>&#x27;J&#x27;</code>, <code>&#x27;G&#x27;</code> hoặc giữ nguyên vị trí).</li><li><b><code>UNDOCKING</code> &amp; <code>COMPLETED</code>:</b> Thực hiện lùi an toàn 3 nhịp (<code>&#x27;S&#x27;</code> + <code>0.2 s</code> × 3 lần) rồi phát <code>&#x27;X&#x27;</code>, kết thúc chu trình.</li></ol>
+<h3 class="sec2-title">6.4. Script CLI Huấn Luyện AI Tự Lái — <code>src/train_nav_ai.py</code> (<code>57</code> dòng)</h3>
+<ul><li><b>Chức năng:</b> Công cụ dòng lệnh (CLI) độc lập dùng để huấn luyện mạng học bắt chước (Imitation Learning / Behavioral Cloning — PyTorch) từ tập dữ liệu lái mẫu <code>data/nav_imitation_dataset.csv</code> và lưu trọng số tại <code>models/nav_policy.pt</code>.</li><li><b>Tham số dòng lệnh (<code>argparse</code>):</b><ul><li><code>--epochs</code>: Số epoch huấn luyện (mặc định <code>60</code>).</li><li><code>--lr</code>: Learning rate (mặc định <code>1e-3</code>).</li></ul></li><li><b>Luồng thực thi:</b> Tự động xác định <code>PROJECT_ROOT</code>, khởi tạo <code>SLAMMapper(map_size=500, max_range_mm=5000)</code> và <code>NavImitationAI</code>, in thống kê phân bố số lượng mẫu theo từng nhãn hành động (<code>W, A, D, S, X</code>), gọi <code>nav_ai.train_model(epochs, lr)</code>, trả về mã thoát <code>1</code> nếu lỗi và in độ chính xác Validation (<code>val_acc</code>) cùng đường dẫn model khi hoàn tất.</li></ul>
+<h3 class="sec2-title">6.5. Hạ tầng Cloudflare Tunnel &amp; Đồng bộ <code>ntfy.sh</code> — <code>src/run_tunnel_sync.py</code> (<code>56</code> dòng)</h3>
+<ul><li><b>Chức năng:</b> Khởi chạy tiến trình đường hầm <code>cloudflared.exe</code> tới <code>http://127.0.0.1:8000</code> qua giao thức HTTP/2 và tự động phát tên miền mới lên đám mây cho 2 ESP32.</li><li><b>Cơ chế xử lý chi tiết:</b><ul><li>Tìm kiếm binary <code>cloudflared.exe</code> theo thứ tự ưu tiên: <code>tools/cloudflared.exe</code> <span class="math-inline">&#8594;</span> <code>&lt;root&gt;/cloudflared.exe</code> <span class="math-inline">&#8594;</span> PATH hệ thống.</li><li>Chạy lệnh: <code>cloudflared.exe tunnel --protocol http2 --url http://127.0.0.1:8000</code>.</li><li>Dùng regex <code>https://([a-zA-Z0-9\-]+\.trycloudflare\.com)</code> đọc từng dòng stdout để bóc tách tên miền ngẫu nhiên ngay khi đường hầm sẵn sàng.</li><li>Hàm <code>publish_tunnel_domain(domain)</code>:<ol><li>Lưu URL đầy đủ <code>https://&lt;domain&gt;</code> vào <code>tools/current_tunnel_url.txt</code>.</li><li>Dùng <code>ssl._create_unverified_context()</code> gửi HTTP <code>PUT</code> chứa tên miền lên <code>https://ntfy.sh/cuong_agv_tunnel_2026_secret</code> (timeout <code>5 s</code>). Việc bỏ qua kiểm tra chứng chỉ SSL ở bước này giúp khắc phục triệt để lỗi <code>CERTIFICATE_VERIFY_FAILED</code> khi đồng hồ hệ thống Windows bị đặt lệch năm (2026).</li></ol></li></ul></li></ul>
+<h3 class="sec2-title">6.6. Công cụ đóng gói Update &amp; Đồng bộ Git 1-Click — <code>src/pack_update.py</code> (<code>80</code> dòng) &amp; <code>git_helper.py</code> (<code>244</code> dòng)</h3>
+<h4 class="sec3-title">6.6.1. <code>src/pack_update.py</code> — Đóng gói bản cập nhật siêu nhẹ (<code>&lt; 100 KB</code>)</h4>
+<ul><li><b>Mục đích:</b> Tạo gói nén cập nhật nhanh để gửi qua Zalo/mạng giữa các máy trong nhóm mà không kèm <code>venv</code> (~2 GB) hay <code>cloudflared.exe</code> (55 MB).</li><li><b>Quy tắc lọc file:</b><ul><li>Phần mở rộng cho phép (<code>allowed_exts</code>): <code>.py</code>, <code>.bat</code>, <code>.md</code>, <code>.ino</code>, <code>.h</code>, <code>.cpp</code>, <code>.json</code>, <code>.yaml</code>, <code>.yml</code>, <code>.gitignore</code>.</li><li>Model <code>.pt</code>: chỉ đóng gói file <code>.pt</code> tùy biến (loại trừ <code>yolov8n.pt</code>).</li><li>Thư mục bỏ qua (<code>skip_dirs</code>): <code>venv</code>, <code>__pycache__</code>, <code>.git</code>, <code>dataset_thung_hang</code>, <code>Goi_Update_Code</code>.</li></ul></li><li><b>Đầu ra:</b> Sắp xếp file theo thời gian sửa mới nhất lên đầu (đánh dấu <code>[MOI SUA]</code> cho 3 file mới nhất), nén thành 2 bản trong <code>Goi_Update_Code/</code>: <code>Update_Code_AGV.zip</code> và <code>Update_Code_AGV_YYYYMMDD_HHMMSS.zip</code>, đồng thời tự mở cửa sổ Windows Explorer trỏ vào thư mục <code>Goi_Update_Code</code>.</li></ul>
+<h4 class="sec3-title">6.6.2. <code>git_helper.py</code> &amp; <code>src/git_helper.py</code> — Đồng bộ nhóm GitHub 1-Click</h4>
+<ul><li><b>Tự động hóa Git:</b> <code>find_git_exe()</code> quét các vị trí chuẩn trên Windows hoặc <code>where git</code>; nếu chưa có sẽ tự gọi <code>winget install --id Git.Git -e --source winget</code>.</li><li><b>Hỗ trợ tên file tiếng Việt:</b> Tự động chạy <code>git config core.quotepath false</code> để không bị escape ký tự Unicode trên tên thư mục/báo cáo tiếng Việt.</li><li><b>Sao lưu an toàn trước khi Pull (<code>backup_modified_files</code>):</b> Tự động copy toàn bộ file đang sửa đổi cục bộ sang <code>Goi_Update_Code/Backup_May_Hien_Tai_YYYYMMDD_HHMMSS/</code> trước khi kéo code mới.</li><li><b>Chế độ Push (<code>do_push</code>):</b> <code>git add .</code> <span class="math-inline">&#8594;</span> <code>git commit</code> <span class="math-inline">&#8594;</span> <code>git push -u origin main</code>; nếu remote có commit mới hơn thì tự động <code>pull --rebase --autostash</code> (fallback <code>--no-rebase -X ours</code>) rồi push lại.</li><li><b>Chế độ Pull (<code>do_pull</code>):</b> Cho phép chọn <code>[1] Tự động GỘP CHUNG</code> (<code>pull --rebase --autostash</code>, nếu xung đột chuyển sang commit tạm + <code>pull --no-rebase -X theirs</code>) hoặc <code>[2] Ghi đè 100% theo bản GitHub</code> (<code>fetch</code> + <code>reset --hard origin/main</code>).</li></ul>
+<h3 class="sec2-title">6.7. Bộ kiểm thử tự động các module AI — <code>src/test_ai_modules.py</code> (<code>97</code> dòng) &amp; <code>src/test_ai_suite.py</code> (<code>158</code> dòng)</h3>
+<ul><li><b><code>src/test_ai_modules.py</code>:</b> Tập kiểm thử nhanh 2 module cốt lõi:<ul><li><code>test_pathfinding()</code>: Kiểm tra ánh xạ <code>world_to_grid(0,0) == (100,100)</code>, kiểm tra <code>cv2.dilate</code> thổi phồng tường chắn, kiểm tra <code>AStarPlanner</code> tìm được đường vòng từ <code>(0,0)</code> đến <code>(0, 1500)</code>, <code>PathSmoother</code> giảm số waypoint và công thức góc heading (<code>0°</code> cho <code>(0,-1000)</code>, <code>90°</code> cho <code>(1000,0)</code>).</li><li><code>test_docking()</code>: Mock <code>VisionAI</code> và <code>SLAMMapper</code>, kiểm tra <code>_get_qr_center()</code> ra đúng <code>(150.0, 130.0)</code> và <code>_get_front_lidar_distance()</code> trả về <code>152.0 mm</code>.</li></ul></li><li><b><code>src/test_ai_suite.py</code>:</b> Bộ kiểm thử tích hợp 5 hạng mục toàn hệ thống:<ol><li><code>[1/5] test_grid_and_astar()</code>: Ánh xạ lưới <code>200×200</code>, thổi phồng tường chắn tại <code>gy = 110</code>, A* tìm đường tới <code>(0, 1200)</code> và kiểm chứng <code>PathSmoother</code> rút gọn waypoint.</li><li><code>[2/5] test_kinematics_and_obstacle()</code>: Kiểm tra hướng heading và phát hiện vật cản nguy hiểm trước mũi xe (<code>&lt; 320 mm</code>) ở cả góc <code>theta = 0°</code> (<code>250 mm</code>) lẫn khi xe quay <code>theta = 90°</code> (<code>280 mm</code>).</li><li><code>[3/5] test_docking_visual_servoing()</code>: Kiểm tra tính tâm QR lệch phải (<code>cx = 220 px</code>, vượt <code>deadband_px = 18 px</code>) và đọc khoảng cách Lidar <code>150.0 mm</code>.</li><li><code>[4/5] test_slam_mapper_enhancements()</code>: Kiểm tra <code>apply_control_command(&#x27;U&#x27;)</code> / <code>(&#x27;J&#x27;)</code>, <code>set_planned_path()</code> và khả năng render bản đồ Base64 (<code>len &gt; 500</code>).</li><li><code>[5/5] test_fastapi_endpoints()</code>: Kiểm tra <code>main.app</code> có đầy đủ 8 route chuẩn (<code>/api/ai/navigate</code>, <code>/api/ai/dock</code>, <code>/api/ai/stop</code>, <code>/api/ai/status</code>, <code>/api/control</code>, <code>/api/camera</code>, <code>/api/wifi_config</code>, <code>/ws</code>).</li></ol></li></ul>
+<h3 class="sec2-title">6.8. Hệ thống script triển khai &amp; cấu hình môi trường cố định (<code>tools/</code> &amp; thư mục gốc)</h3>
+<p class="tbl-caption">Bảng 6.2: Danh mục script triển khai và cấu hình môi trường cố định</p><table class="data-table"><thead><tr><th style="text-align:left;">Đường dẫn file</th><th style="text-align:left;">Nội dung &amp; Vai trò</th></tr></thead><tbody><tr><td style="text-align:left;"><code>tools/requirements.txt</code></td><td style="text-align:left;">Liệt kê 7 thư viện Python cốt lõi: <code>fastapi</code>, <code>uvicorn</code>, <code>websockets</code>, <code>opencv-python</code>, <code>ultralytics</code>, <code>pyzbar</code>, <code>numpy</code>.</td></tr><tr><td style="text-align:left;"><code>tools/install.bat</code></td><td style="text-align:left;">Script 1-click tự tạo môi trường ảo <code>venv</code>, nâng cấp <code>pip</code> và cài đặt toàn bộ gói trong <code>requirements.txt</code>.</td></tr><tr><td style="text-align:left;"><code>start_server.bat</code></td><td style="text-align:left;">Tự động tìm <code>tools\venv</code> hoặc <code>venv</code> (tự gọi <code>install.bat</code> nếu chưa có), sau đó khởi chạy <code>python src\main.py</code> mở cổng <code>8000</code>.</td></tr><tr><td style="text-align:left;"><code>tools/start_tunnel.bat</code></td><td style="text-align:left;">Kích hoạt <code>venv</code> và chạy <code>src\run_tunnel_sync.py</code> mở đường hầm Cloudflare + đồng bộ <code>ntfy.sh</code>.</td></tr><tr><td style="text-align:left;"><code>tools/train_nav_ai.bat</code></td><td style="text-align:left;">Kích hoạt <code>venv</code> và chạy <code>src\train_nav_ai.py %*</code> để huấn luyện model <code>nav_policy.pt</code>.</td></tr><tr><td style="text-align:left;"><code>tools/dong_goi_update.bat</code></td><td style="text-align:left;">Kích hoạt <code>venv</code> và chạy <code>src\pack_update.py</code> đóng gói file gửi Zalo.</td></tr><tr><td style="text-align:left;"><code>1_Day_Code_Len_Git.bat</code></td><td style="text-align:left;">Tự dò tìm <code>python.exe</code> trên Windows (kể cả qua <code>py</code> launcher hoặc thư mục cài đặt chuẩn, bỏ qua WindowsApps alias) và gọi <code>git_helper.py push</code>.</td></tr><tr><td style="text-align:left;"><code>2_Keo_Code_Moi_Ve.bat</code></td><td style="text-align:left;">Tự dò tìm <code>python.exe</code> tương tự và gọi <code>git_helper.py pull</code> để kéo và gộp code mới từ GitHub.</td></tr></tbody></table>
+<h2 class="chapter-title">CHƯƠNG 7: HƯỚNG DẪN VẬN HÀNH, TRIỂN KHAI &amp; MA TRẬN XỬ LÝ SỰ CỐ (TỪ A – Z)</h2>
+<h3 class="sec2-title">7.1. Cài đặt môi trường trên máy mới</h3>
+<ol><li>Cài đặt <b>Python 3.10, 3.11 hoặc 3.12</b> (tick chọn <i>"Add python.exe to PATH"</i> khi cài đặt).</li><li>Nhấp đúp vào <code>tools/install.bat</code> (hoặc chạy trực tiếp <code>start_server.bat</code> để tự gọi <code>install.bat</code>): tập lệnh sẽ tự tạo môi trường ảo <code>venv</code>, nâng cấp <code>pip</code> và cài đặt toàn bộ thư viện trong <code>tools/requirements.txt</code> (<code>fastapi</code>, <code>uvicorn</code>, <code>websockets</code>, <code>opencv-python</code>, <code>ultralytics</code>, <code>pyzbar</code>, <code>numpy</code>).</li></ol>
+<h3 class="sec2-title">7.2. Quy trình khởi động hệ thống hàng ngày (10 giây)</h3>
+<ol><li><b>Bước 1 — Khởi động Server AI:</b> Nhấp đúp <code>start_server.bat</code> (chạy <code>src\main.py</code>). Server mở giao diện Web Dashboard tại <code>http://localhost:8000</code> và nạp mô hình YOLOv8 (<code>models/best.pt</code> hoặc <code>yolov8n.pt</code>).</li><li><b>Bước 2 — Mở đường hầm Internet ra ngoài (tùy chọn khi chạy qua 4G/ngoài LAN):</b> Nhấp đúp <code>tools/start_tunnel.bat</code> (<code>src\run_tunnel_sync.py</code>). Hệ thống tự mở Cloudflare Tunnel (<code>--protocol http2</code>), lưu link vào <code>tools/current_tunnel_url.txt</code> và phát tên miền lên <code>https://ntfy.sh/cuong_agv_tunnel_2026_secret</code>.</li><li><b>Bước 3 — Bật công tắc nguồn xe AGV:</b> Hai vi điều khiển <code>ESP32-CAM</code> và <code>ESP32-S3</code> tự kết nối Wi-Fi đã lưu trong Flash NVS, đọc link tunnel mới nhất từ <code>ntfy.sh</code> và thiết lập kết nối WSS về máy chủ; motor YDLidar X2 bắt đầu quay quét 360°.</li><li><b>Bước 4 — Giám sát &amp; Điều khiển:</b> Mở trình duyệt truy cập <code>http://localhost:8000</code>.</li></ol>
+<h3 class="sec2-title">7.3. Quy trình cài đặt Wi-Fi 1 chạm (Captive Portal + P2P Sync) &amp; Xóa mạng</h3>
+<ul><li><b>Cài đặt Wi-Fi mới khi mang xe đến địa điểm khác:</b><ol><li>Bật nguồn xe AGV; sau <code>8 giây</code> không tìm thấy Wi-Fi cũ, 2 mạch tự phát mạng cài đặt.</li><li>Trên điện thoại kết nối vào <code>AGV_CAM_WIFI</code> (hoặc <code>AGV_S3_WIFI</code>), mật khẩu WPA2-PSK: <b><code>12345678</code></b>.</li><li>Cửa sổ <code>&quot;CÀI ĐẶT WI-FI XE AGV&quot;</code> tự bung lên màn hình (qua Captive Portal DNS cổng 53).</li><li>Chọn tên Wi-Fi mới, nhập mật khẩu và bấm <b><code>[LƯU &amp; KẾT NỐI NGAY]</code></b>.</li><li>Mạch vừa nhập sẽ tự động gửi HTTP POST <code>/peer_sync</code> sang mạch còn lại để cả 2 cùng lưu Flash NVS và chuyển sang mạng mới đồng thời.</li></ol></li><li><b>Xóa Wi-Fi đã lưu về mặc định (2 cách):</b><ul><li><i>Tại chỗ:</i> Bấm nút xóa (<code>/clear</code>) trên trang cấu hình <code>192.168.4.1</code> (tự động gọi <code>/peer_clear</code> sang mạch kia).</li><li><i>Từ xa:</i> Bấm nút xóa Wi-Fi trên Web Dashboard (<code>POST /api/wifi_config</code> với <code>{&quot;ssid&quot;: &quot;CLEAR&quot;, &quot;password&quot;: &quot;&quot;}</code>) <span class="math-inline">&#8594;</span> Server đẩy <code>#WIFI:CLEAR</code> qua WSS xuống cả 2 ESP32.</li></ul></li></ul>
+<h3 class="sec2-title">7.4. Bảng mã phím điều khiển Web Dashboard</h3>
+<p class="tbl-caption">Bảng 7.1: Bảng mã phím điều khiển xe AGV trên giao diện Web Dashboard</p><table class="data-table"><thead><tr><th style="text-align:left;">Phím điều khiển</th><th style="text-align:left;">Hành động động học</th><th style="text-align:center;">Mã lệnh gửi ESP32-S3</th><th style="text-align:left;">Phản ứng của cơ cấu chấp hành</th></tr></thead><tbody><tr><td style="text-align:left;"><b>W</b> / Mũi tên Lên</td><td style="text-align:left;">Tiến thẳng</td><td style="text-align:center;"><code>&#x27;W&#x27;</code></td><td style="text-align:left;">Các bánh chủ động quay tiến về phía trước</td></tr><tr><td style="text-align:left;"><b>S</b> / Mũi tên Xuống</td><td style="text-align:left;">Lùi lại</td><td style="text-align:center;"><code>&#x27;S&#x27;</code></td><td style="text-align:left;">Các bánh chủ động quay lùi về phía sau</td></tr><tr><td style="text-align:left;"><b>A</b> / Mũi tên Trái</td><td style="text-align:left;">Quay trái</td><td style="text-align:center;"><code>&#x27;A&#x27;</code></td><td style="text-align:left;">Bánh phải tiến, bánh trái lùi (Quay trái tại chỗ)</td></tr><tr><td style="text-align:left;"><b>D</b> / Mũi tên Phải</td><td style="text-align:left;">Quay phải</td><td style="text-align:center;"><code>&#x27;D&#x27;</code></td><td style="text-align:left;">Bánh trái tiến, bánh phải lùi (Quay phải tại chỗ)</td></tr><tr><td style="text-align:left;"><b>Spacebar</b> / <b>G</b></td><td style="text-align:left;">Phanh khẩn cấp</td><td style="text-align:center;"><code>&#x27;G&#x27;</code></td><td style="text-align:left;">Khóa cứng động cơ lập tức (Active Brake) / Kẹp gắp (<code>DockingAI</code>)</td></tr><tr><td style="text-align:left;"><b>X</b></td><td style="text-align:left;">Dừng tự do</td><td style="text-align:center;"><code>&#x27;X&#x27;</code></td><td style="text-align:left;">Ngắt xung động cơ, xe dừng tự do theo quán tính</td></tr><tr><td style="text-align:left;"><b>U</b> / <b>J</b></td><td style="text-align:left;">Nâng / Hạ càng</td><td style="text-align:center;"><code>&#x27;U&#x27;</code> / <code>&#x27;J&#x27;</code></td><td style="text-align:left;">Kích hoạt cơ cấu nâng/hạ (hoặc chu trình cánh tay robot <code>PCA9685</code>)</td></tr></tbody></table>
+<h3 class="sec2-title">7.5. Ma trận Chẩn đoán &amp; Xử lý Sự cố toàn diện (Troubleshooting Matrix)</h3>
+<p class="tbl-caption">Bảng 7.2: Ma trận chẩn đoán và xử lý sự cố toàn diện (Troubleshooting Matrix)</p><table class="data-table"><thead><tr><th style="text-align:left;">Hiện tượng sự cố</th><th style="text-align:left;">Nguyên nhân kỹ thuật cốt lõi</th><th style="text-align:left;">Giải pháp khắc phục dứt điểm</th></tr></thead><tbody><tr><td style="text-align:left;"><b>Biên dịch ESP32-S3 báo <code>ArduinoWebsockets.h: No such file or directory</code></b></td><td style="text-align:left;">Mở nhầm bản <code>.ino</code> cũ trước khi chuyển sang WSS Native hoặc IDE chưa nạp lại file mới.</td><td style="text-align:left;">Đóng Arduino IDE, mở đúng <code>firmware/esp32_s3_lidar/esp32_s3_lidar.ino</code> bản mới dùng <code>&lt;WiFiClientSecure.h&gt;</code> có sẵn, không cần thư viện ngoài.</td></tr><tr><td style="text-align:left;"><b>ESP32-S3 bị treo / không chạy Động cơ 2 (<code>M2</code>) khi nạp code</b></td><td style="text-align:left;"><code>GPIO35</code> (<code>M2_IN2_PIN</code>) và <code>GPIO36</code> (<code>M2_PWM_PIN</code>) xung đột với chân dữ liệu Octal PSRAM trên <code>ESP32-S3 N16R8</code>.</td><td style="text-align:left;">Trong Arduino IDE bắt buộc vào <b><code>Tools -&gt; PSRAM -&gt; Disabled</code></b> trước khi biên dịch &amp; nạp code.</td></tr><tr><td style="text-align:left;"><b>ESP32-CAM chớp đèn flash liên tục hoặc tự Reset</b></td><td style="text-align:left;">Sụt áp nguồn (<b>Brownout Reset</b>) do cấp qua USB máy tính hoặc thiếu dòng đỉnh lúc phát RF Wi-Fi (<code>500–800 mA</code>).</td><td style="text-align:left;">Cấp nguồn <code>5.1V / 3A</code> từ Buck <code>LM2596</code> (<code>PS1</code>), hàn thêm tụ hóa <code>1000 µF / 16 V</code> sát chân <code>5V–GND</code>, tắt thanh ghi Brownout trong firmware.</td></tr><tr><td style="text-align:left;"><b>Động cơ YDLidar X2 không quay hoặc Radar không có điểm</b></td><td style="text-align:left;">Đảo nhầm dây <code>TX</code>/<code>M_EN</code>, thiếu dòng khởi động <code>1.0–1.5A</code>, hoặc sai chân UART.</td><td style="text-align:left;">Đảm bảo nguồn <code>5.1V / 3A</code>, kiểm tra đúng <code>GPIO11 (TX)</code> &amp; <code>GPIO12 (M_EN)</code> trên PCB (hoặc khởi động lại để chạy Auto-Swap <code>0xA5 0x60</code> nếu dùng bản nối dây <code>15/16</code>).</td></tr><tr><td style="text-align:left;"><b>Không đồng bộ được link Tunnel lên <code>ntfy.sh</code> (<code>CERTIFICATE_VERIFY_FAILED</code>)</b></td><td style="text-align:left;">Đồng hồ Windows đặt năm 2026 khiến xác thực SSL chứng chỉ bị từ chối.</td><td style="text-align:left;">Trong <code>src/run_tunnel_sync.py</code> đã dùng <code>ssl._create_unverified_context()</code>; kiểm tra kết nối Internet và khởi động lại <code>start_tunnel.bat</code>.</td></tr><tr><td style="text-align:left;"><b>Hỏng/hở mạch chân <code>GND</code> trên <code>U1</code> (<code>PCA9685</code>) hoặc <code>U4</code> (<code>TB6612 #2</code>)</b></td><td style="text-align:left;">Báo cáo DRC <code>19/11/2026</code> ghi nhận 3 Un-Routed Net tại <code>U1-GND_13</code>, <code>U1-GND_9</code> và <code>U4-3</code>.</td><td style="text-align:left;">Dùng đồng hồ VOM đo thông mạch các chân này về <code>GND_Logic</code> / <code>GND_PWR</code> trên PCB thật; nếu hở, câu một dây đồng nhỏ nối về chân mass kề cận.</td></tr></tbody></table>
+<h3 class="sec2-title">7.6. Lộ trình tích hợp Mission AI &amp; Đóng gói <code>.EXE</code> (Từ <code>AGENTS.md</code> &amp; <code>HANDOVER_AI_GUIDE.md</code>)</h3>
+<ul><li><b>Tích hợp Mission AI ("Đi lấy thùng hàng mã QR = X"):</b> Phối hợp <code>YDLidar X2</code> (<code>polar_dist_mm</code> dẫn đường A* &amp; né vật cản <code>0.15 m – 8 m</code>), <code>ESP32-CAM</code> (<code>YOLOv8 best.pt</code> nhận diện thùng hàng + <code>pyzbar</code> đọc đúng mã QR + <code>DockingAI</code> Visual Servoing căn tâm <span class="math-inline">X &#8776; 160<span class="math-text"> px</span></span>), <code>HC-SR05</code> đo áp sát (<code>8 – 12 cm</code>) và cánh tay 3 Servo <code>PCA9685</code> + <code>AS5600</code> gắp đặt lên thùng xe theo quỹ đạo nội suy mượt <code>15 ms/bước</code>.</li><li><b>Đóng gói phần mềm thương mại:</b> Sau khi hoàn thiện và kiểm thử ổn định toàn bộ module đang fix lỗi, sử dụng <b>PyInstaller</b> kết hợp <b>Inno Setup</b> để đóng gói server Python thành bộ cài đặt duy nhất <code>AGV_Setup_v1.0.exe</code>.</li></ul>
+<h2 class="chapter-title">CHƯƠNG 8: CẤU TRÚC DỰ ÁN &amp; PHẦN MÃ NGUỒN ĐANG FIX LỖI (TẠM CHƯA GỘP)</h2>
+<h3 class="sec2-title">8.1. Sơ đồ cây thư mục hiện tại của <code>d:\do_an</code></h3>
+<pre class="ascii-art">d:\do_an\
+├── .gitignore
+├── 1_Day_Code_Len_Git.bat              # [Cố định] Đẩy code lên GitHub 1-click
+├── 2_Keo_Code_Moi_Ve.bat               # [Cố định] Kéo &amp; gộp code từ GitHub 1-click
+├── AGENTS.md                           # [Đã gộp] Hướng dẫn kiến trúc &amp; AI Roadmap
+├── beacon_calib.json                   # [Đã gộp] Tham số hiệu chuẩn BLE Beacon
+├── git_helper.py                       # [Cố định - Đã gộp] Đồng bộ Git + backup tự động
+├── start_server.bat                    # [Cố định - Đã gộp] Khởi chạy FastAPI Server (Port 8000)
+├── back_up/
+│   └── slam_backup_2026-12-05_17-01-08/ # Bản sao lưu slam_mapper.py &amp; lidar_tcp_server.py (05/12/2026)
+├── Bao_Cao/
+│   ├── 1_Tai_Lieu_Bao_Cao/
+│   │   ├── BAO_CAO_TONG_HOP_CHI_TIET_DU_AN_AGV.md  # &lt;-- BÁO CÁO TỔNG HỢP NÀY
+│   │   ├── Ban_Ve_Phac_Thao_2D_Khung_Xe_AGV.html   # [Đã gộp] Bản vẽ 2D SVG &amp; bảng cắt V25
+│   │   ├── Báo cáo Thiết kế Cơ khí và Khung Xe AGV.md / .doc
+│   │   ├── Báo cáo Thiết kế Mạch và Hướng dẫn Đi dây PCB AGV.md / .doc
+│   │   ├── Báo cáo Tổng hợp 3 Module ESP32 AGV.doc
+│   │   ├── HANDOVER_AI_GUIDE.md
+│   │   └── README.md
+│   ├── 2_Thiet_Ke_3D_CAD/
+│   │   ├── Thiet_Ke_3D_AGV.html                    # [Đã gộp] Trình xem 3D Three.js + 2D IDW + BOM + STL
+│   │   ├── Thiet_Ke_AGV_3D.scad                    # [Đã gộp] Code 3D OpenSCAD
+│   │   ├── 1_Click_Ve_Truc_Tiep_Tren_Inventor_2027.bat
+│   │   ├── Inventor_CAD_AGV/                       # [Đã gộp] build_inventor_agv.vbs, .bas, .bat
+│   │   └── ảnh 3d/                                 # 9 ảnh render + Project Outputs for xe_tu_hanh
+│   ├── 3_Mach_PCB_Altium/
+│   │   ├── In_PCB/                                 # invoice.pdf, salesContract.pdf
+│   │   └── Đồ Án 1/                                # yeu-cau-bao-gia-pcb.txt, Sheet1.SchDoc, PCB1.PcbDoc, DRC, Gerber
+│   └── 4_3D khung xe/                              # Bộ SolidWorks: Ban_ve_lap_AGV.SLDASM, 14 .SLDPRT &amp; ARM/
+├── data/
+│   ├── dataset_thung_hang/                         # 175 ảnh sạch thu thập từ ESP32-CAM
+│   ├── nav_imitation_dataset.csv                   # 454 dòng dữ liệu lái mẫu Imitation Learning
+│   └── train/content/runs/detect/train_advanced/   # args.yaml, results.csv, biểu đồ &amp; weights YOLOv8
+├── firmware/                                       # [TẠM CHƯA GỘP CODE - ĐANG FIX LỖI]
+│   ├── esp32_cam_stream/esp32_cam_stream.ino
+│   ├── esp32_s3_beacon/esp32_s3_beacon.ino
+│   ├── esp32_s3_lidar/esp32_s3_lidar.ino
+│   └── test_4_motor_tb6612/test_4_motor_tb6612.ino
+├── Inventor_CAD_Files/                             # 6 file .ipt + AGV_Xe_Tai_Dau_Vuong_Assembly.iam + scripts
+├── models/
+│   ├── best.pt                                     # Trọng số YOLOv8 nhận diện thùng hàng (~52 MB)
+│   └── nav_policy.pt                               # Trọng số Imitation Learning (63.8 KB)
+├── src/
+│   ├── docking_ai.py                               # [Cố định - Đã gộp] Visual Servoing + Lidar Docking
+│   ├── git_helper.py                               # [Cố định - Đã gộp] Bản đồng bộ trong src/
+│   ├── pack_update.py                              # [Cố định - Đã gộp] Đóng gói Update &lt; 100 KB
+│   ├── pathfinding_ai.py                           # [Cố định - Đã gộp] Occupancy Grid + A* + Smoother
+│   ├── run_tunnel_sync.py                          # [Cố định - Đã gộp] Cloudflare Tunnel + ntfy.sh
+│   ├── test_ai_modules.py                          # [Cố định - Đã gộp] Unit test Pathfinding &amp; Docking
+│   ├── test_ai_suite.py                            # [Cố định - Đã gộp] Test tích hợp 5 hạng mục AI &amp; API
+│   ├── train_nav_ai.py                             # [Cố định - Đã gộp] CLI huấn luyện nav_policy.pt
+│   ├── main.py                                     # [TẠM CHƯA GỘP CODE - ĐANG FIX LỖI]
+│   ├── slam_mapper.py                              # [TẠM CHƯA GỘP CODE - ĐANG FIX LỖI]
+│   ├── lidar_tcp_server.py                         # [TẠM CHƯA GỘP CODE - ĐANG FIX LỖI]
+│   ├── vision_ai.py                                # [TẠM CHƯA GỘP CODE - ĐANG FIX LỖI]
+│   └── nav_imitation_ai.py                         # [TẠM CHƯA GỘP CODE - ĐANG FIX LỖI]
+└── tools/
+    ├── cloudflared.exe, current_tunnel_url.txt
+    ├── dong_goi_update.bat, install.bat, requirements.txt, start_tunnel.bat, train_nav_ai.bat
+    └── venv/</pre>
+<h3 class="sec2-title">8.2. Bảng tổng hợp các file cố định đã đưa vào báo cáo tổng</h3>
+<p class="tbl-caption">Bảng 8.1: Tổng hợp danh mục các tệp cố định đã đưa vào báo cáo</p><table class="data-table"><thead><tr><th style="text-align:left;">Nhóm</th><th style="text-align:left;">Danh sách tệp cố định đã báo cáo</th><th style="text-align:center;">Chương tương ứng</th></tr></thead><tbody><tr><td style="text-align:left;"><b>Tài liệu báo cáo gốc</b></td><td style="text-align:left;"><code>Báo cáo Tổng hợp 3 Module ESP32 AGV.doc</code>, <code>Báo cáo Thiết kế Cơ khí và Khung Xe AGV.md/.doc</code>, <code>Báo cáo Thiết kế Mạch và Hướng dẫn Đi dây PCB AGV.md/.doc</code>, <code>HANDOVER_AI_GUIDE.md</code>, <code>AGENTS.md</code>, <code>README.md</code></td><td style="text-align:center;">Chương 1, 2, 3, 4, 7</td></tr><tr><td style="text-align:left;"><b>CAD 2D/3D &amp; Altium</b></td><td style="text-align:left;"><code>Thiet_Ke_AGV_3D.scad</code>, <code>build_inventor_agv.vbs</code>, <code>Inventor_Macro_Ve_AGV.bas</code>, <code>1_Click_Ve_Truc_Tiep_Tren_Inventor_2027.bat</code>, <code>Thiet_Ke_3D_AGV.html</code>, <code>Ban_Ve_Phac_Thao_2D_Khung_Xe_AGV.html</code>, <code>yeu-cau-bao-gia-pcb.txt</code>, <code>Design Rule Check - PCB1.html</code></td><td style="text-align:center;">Chương 3, 4, 6 (6.1)</td></tr><tr><td style="text-align:left;"><b>Dữ liệu AI &amp; Hiệu chuẩn</b></td><td style="text-align:left;"><code>args.yaml</code>, <code>results.csv</code>, <code>beacon_calib.json</code>, <code>data/dataset_thung_hang/</code>, <code>data/nav_imitation_dataset.csv</code></td><td style="text-align:center;">Chương 5</td></tr><tr><td style="text-align:left;"><b>Mã nguồn Python cố định</b></td><td style="text-align:left;"><code>src/pathfinding_ai.py</code>, <code>src/docking_ai.py</code>, <code>src/train_nav_ai.py</code>, <code>src/run_tunnel_sync.py</code>, <code>src/pack_update.py</code>, <code>git_helper.py</code>, <code>src/git_helper.py</code>, <code>src/test_ai_modules.py</code>, <code>src/test_ai_suite.py</code></td><td style="text-align:center;">Chương 6 (6.2 – 6.7)</td></tr><tr><td style="text-align:left;"><b>Batch &amp; Cấu hình</b></td><td style="text-align:left;"><code>tools/requirements.txt</code>, <code>tools/install.bat</code>, <code>start_server.bat</code>, <code>tools/start_tunnel.bat</code>, <code>tools/train_nav_ai.bat</code>, <code>tools/dong_goi_update.bat</code>, <code>1_Day_Code_Len_Git.bat</code>, <code>2_Keo_Code_Moi_Ve.bat</code></td><td style="text-align:center;">Chương 6 (6.8), 7</td></tr></tbody></table>
+<h3 class="sec2-title">8.3. Danh mục các file đang fix lỗi / tối ưu — TẠM CHƯA GỘP MÃ NGUỒN</h3>
+<p class="body-p">Theo trạng thái hiện tại trên nhánh làm việc (<code>git status</code>), nhóm các tệp dưới đây vẫn đang được chỉnh sửa, thử nghiệm và sửa lỗi nên <b>chưa gộp phân tích mã nguồn chi tiết</b> vào bản báo cáo tổng này. Sau khi hoàn tất fix lỗi và ổn định toàn hệ thống, phần code của các file này sẽ được bổ sung vào <b>Chương 9 &amp; Chương 10</b>:</p>
+<p class="tbl-caption">Bảng 8.2: Danh mục các tệp đang sửa lỗi / tối ưu — tạm thời chưa gộp mã nguồn</p><table class="data-table"><thead><tr><th style="text-align:center;">STT</th><th style="text-align:left;">Đường dẫn tệp đang xử lý</th><th style="text-align:center;">Trạng thái</th><th style="text-align:left;">Ghi chú &amp; Hồ sơ liên quan</th></tr></thead><tbody><tr><td style="text-align:center;">1</td><td style="text-align:left;"><code>firmware/esp32_cam_stream/esp32_cam_stream.ino</code></td><td style="text-align:center;">Đang sửa đổi (<code>M</code>)</td><td style="text-align:left;">Firmware truyền ảnh WSS, Zero-Bufferbloat ACK <code>&#x27;K&#x27;</code>, Smart ABR, Eye-in-Hand.</td></tr><tr><td style="text-align:center;">2</td><td style="text-align:left;"><code>firmware/esp32_s3_lidar/esp32_s3_lidar.ino</code></td><td style="text-align:center;">Đang sửa đổi (<code>M</code>)</td><td style="text-align:left;">Firmware điều khiển 4 động cơ Mecanum, đọc Lidar X2, siêu âm HC-SR05, PCA9685 + AS5600, Beacon.</td></tr><tr><td style="text-align:center;">3</td><td style="text-align:left;"><code>firmware/esp32_s3_beacon/esp32_s3_beacon.ino</code></td><td style="text-align:center;">Đang sửa đổi (<code>M</code>)</td><td style="text-align:left;">Firmware phát/đo trạm Beacon định vị kho (BLE / Wi-Fi FTM 802.11mc).</td></tr><tr><td style="text-align:center;">4</td><td style="text-align:left;"><code>firmware/test_4_motor_tb6612/test_4_motor_tb6612.ino</code></td><td style="text-align:center;">Firmware test riêng</td><td style="text-align:left;">Chương trình kiểm tra độc lập 4 động cơ qua 2 driver TB6612FNG.</td></tr><tr><td style="text-align:center;">5</td><td style="text-align:left;"><code>src/main.py</code></td><td style="text-align:center;">Đang sửa đổi (<code>M</code>)</td><td style="text-align:left;">Server FastAPI trung tâm, WebSocket, REST API &amp; giao diện Web Dashboard.</td></tr><tr><td style="text-align:center;">6</td><td style="text-align:left;"><code>src/slam_mapper.py</code></td><td style="text-align:center;">Đang sửa đổi (<code>M</code>)</td><td style="text-align:left;">Bộ xử lý SLAM 2D, lọc Beacon, Odometry &amp; vẽ Radar Canvas <i>(có bản sao lưu tại <code>back_up/slam_backup_2026-12-05_17-01-08/</code>)</i>.</td></tr><tr><td style="text-align:center;">7</td><td style="text-align:left;"><code>src/lidar_tcp_server.py</code></td><td style="text-align:center;">Đang sửa đổi (<code>M</code>)</td><td style="text-align:left;">Bộ phân tích gói tin <code>0xAA 0x55</code>, kiểm tra bit <code>FSA/LSA</code> &amp; XOR checksum YDLidar X2 <i>(có bản sao lưu 05/12/2026)</i>.</td></tr><tr><td style="text-align:center;">8</td><td style="text-align:left;"><code>src/vision_ai.py</code></td><td style="text-align:center;">Đang sửa đổi (<code>M</code>)</td><td style="text-align:left;">Pipeline YOLOv8 + giải mã QR (<code>pyzbar</code> ưu tiên + fallback <code>QRCodeDetector</code>) + thu thập dataset.</td></tr><tr><td style="text-align:center;">9</td><td style="text-align:left;"><code>src/nav_imitation_ai.py</code></td><td style="text-align:center;">Đang sửa đổi (<code>M</code>)</td><td style="text-align:left;">Mạng MLP Behavioral Cloning 45 chiều <code>NavPolicyNet</code>, mirror augmentation &amp; Safety Shield.</td></tr></tbody></table>
+<h4 class="sec3-title">Khung chờ bổ sung sau khi hoàn tất fix lỗi (Placeholder)</h4>
+<ul><li><b>[Chờ cập nhật] CHƯƠNG 9: BÁO CÁO MÃ NGUỒN FIRMWARE VI ĐIỀU KHIỂN (<code>firmware/*.ino</code>)</b> — Sẽ bổ sung khi hoàn tất hiệu chỉnh <code>esp32_cam_stream.ino</code>, <code>esp32_s3_lidar.ino</code>, <code>esp32_s3_beacon.ino</code> và <code>test_4_motor_tb6612.ino</code>.</li><li><b>[Chờ cập nhật] CHƯƠNG 10: BÁO CÁO MÃ NGUỒN SERVER TRUNG TÂM &amp; CÁC MODULE ĐANG TỐI ƯU (<code>main.py</code>, <code>slam_mapper.py</code>, <code>lidar_tcp_server.py</code>, <code>vision_ai.py</code>, <code>nav_imitation_ai.py</code>)</b> — Sẽ bổ sung khi chốt phiên bản ổn định cuối cùng.</li></ul>
+
+<h2 class="chapter-title">KẾT LUẬN VÀ HƯỚNG PHÁT TRIỂN</h2>
+<h3 class="sec2-title">1. Kết quả đã đạt được</h3>
+<p class="body-p">Qua quá trình nghiên cứu, thiết kế và chế tạo, hệ thống xe tự hành AGV đã hoàn thành vững chắc các hạng mục nền tảng và các module cố định sau:</p>
+<ul>
+  <li><b>Thiết kế cơ khí và hồ sơ CAD 2D/3D hoàn chỉnh:</b> Đã xác định chuẩn xác kết cấu khung xe tải đầu vuông (350 × 250 mm), 4 hốc rãnh bánh xe Mecanum 80 mm, khoang gầm kỹ thuật chứa PCB &amp; Pin 3S, cụm cánh tay 3 bậc tự do gắn trên mâm xoay bi sắt 71 × 71 mm, đồng thời hoàn thành đầy đủ bộ bản vẽ phác thảo 2D SVG, mô hình OpenSCAD, trình xem 3D tương tác Three.js và các tệp CAD Autodesk Inventor / SolidWorks.</li>
+  <li><b>Thiết kế mạch in PCB 2 lớp trên Altium Designer:</b> Hoàn thiện sơ đồ nguyên lý và đi dây PCB kích thước 150 × 90 mm tích hợp ESP32-S3 DevKitC-1, 2×TB6612FNG, 2×LM2596 chống Brownout, PCA9685 (0x40), AS5600 (0x36), YDLidar X2 và HC-SR05; đã xuất Gerber và đặt gia công mạch thực tế kèm đối chiếu kiểm tra DRC.</li>
+  <li><b>Huấn luyện mô hình thị giác AI YOLOv8m:</b> Thu thập 175 ảnh thực nghiệm sạch từ ESP32-CAM và huấn luyện thành công mô hình nhận diện thùng hàng <code>best.pt</code> đạt đỉnh <b>mAP@50 = 93,34%</b> (Epoch 60) và <b>Precision = 96,79%</b> (Epoch 143).</li>
+  <li><b>Hoàn thiện các module phần mềm điều hướng &amp; hạ tầng cố định:</b> Xây dựng hoàn chỉnh giải thuật tìm đường A* kết hợp Bresenham smoothing (<code>pathfinding_ai.py</code>), máy trạng thái cập cảng Visual Servoing + Lidar (<code>docking_ai.py</code>), đồng bộ Cloudflare Tunnel qua <code>ntfy.sh</code>, bộ kiểm thử AI tự động và công cụ đóng gói/đồng bộ Git 1-Click.</li>
+</ul>
+
+<h3 class="sec2-title">2. Hạn chế còn tồn tại và hướng phát triển tiếp theo</h3>
+<ul>
+  <li>Hoàn tất công tác sửa lỗi, tinh chỉnh độ ổn định cho toàn bộ mã nguồn firmware trong <code>firmware/*.ino</code> và 5 tệp Python cốt lõi (<code>main.py</code>, <code>slam_mapper.py</code>, <code>lidar_tcp_server.py</code>, <code>vision_ai.py</code>, <code>nav_imitation_ai.py</code>), sau đó bổ sung chi tiết vào Chương 9 và Chương 10 của báo cáo tổng hợp.</li>
+  <li>Khắc phục và kiểm tra thông mạch thực tế 3 điểm cảnh báo Un-Routed Net (<code>GND_Logic</code> trên <code>U1</code>, <code>U4</code>) và 1 Net Antennae ghi nhận từ báo cáo DRC Altium.</li>
+  <li>Tích hợp hoàn chỉnh chuỗi tác vụ tự hành khép kín (“Đi lấy thùng hàng theo mã QR yêu cầu”) kết hợp YDLidar X2 + YOLOv8 + HC-SR05 + cánh tay 3 Servo phản hồi góc AS5600, và đóng gói phần mềm thành bộ cài đặt độc lập <code>AGV_Setup_v1.0.exe</code> bằng PyInstaller và Inno Setup.</li>
+</ul>
+
+<h2 class="chapter-title">TÀI LIỆU THAM KHẢO</h2>
+<p class="ref-item">[1] Espressif Systems, <i>ESP32-S3 Series Datasheet &amp; Technical Reference Manual</i>, Espressif Systems, 2024.</p>
+<p class="ref-item">[2] OmniVision Technologies, <i>OV2640 Color CMOS UXGA (2.0 MegaPixel) CameraChip Sensor Datasheet</i>, OmniVision, 2006.</p>
+<p class="ref-item">[3] Shenzhen EAI Technology Co., Ltd., <i>YDLIDAR X2/X2L 360° 2D Laser Range Scanner User Manual &amp; Development Protocol</i>, EAI Technology, 2020.</p>
+<p class="ref-item">[4] Toshiba Electronic Devices &amp; Storage Corporation, <i>TB6612FNG Driver IC for Dual DC Motor Datasheet</i>, Toshiba, 2016.</p>
+<p class="ref-item">[5] NXP Semiconductors, <i>PCA9685 16-channel, 12-bit PWM Fm+ I2C-bus LED/Servo Controller Datasheet</i>, NXP, 2015.</p>
+<p class="ref-item">[6] ams-OSRAM AG, <i>AS5600 12-Bit Programmable Contactless Potentiometer Datasheet</i>, ams AG, 2018.</p>
+<p class="ref-item">[7] Glenn Jocher, Ayush Chaurasia, Jing Qiu, <i>Ultralytics YOLOv8 Documentation</i>, Ultralytics, 2023.</p>
+<p class="ref-item">[8] Sebastián Ramírez, <i>FastAPI Modern Asynchronous Web Framework Documentation</i>, Tiangolo, 2024.</p>
+<p class="ref-item">[9] P. E. Hart, N. J. Nilsson, B. Raphael, <i>A Formal Basis for the Heuristic Determination of Minimum Cost Paths</i>, IEEE Transactions on Systems Science and Cybernetics, 1968.</p>
+<p class="ref-item">[10] Roland Siegwart, Illah R. Nourbakhsh, Davide Scaramuzza, <i>Introduction to Autonomous Mobile Robots (2nd Edition)</i>, MIT Press, 2011.</p>
+
+</div>
+
+<div style="mso-element:footer" id="f1">
+  <p class="MsoFooter"><span style="mso-field-code:' PAGE '"></span></p>
+</div>
+<div style="mso-element:footer" id="f2">
+  <p class="MsoFooter"><span style="mso-field-code:' PAGE '"></span></p>
+</div>
+
+</body>
+</html>

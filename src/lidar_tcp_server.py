@@ -15,6 +15,7 @@ class LidarTCPServer:
         self.pending_commands = deque(maxlen=20)
         self.http_rx_buffer = bytearray()
         self.rx_pkt_counter = 0
+        self._xor_checksum_confirmed = False
 
     def parse_ydlidar_x2(self, buffer: bytearray):
         """
@@ -44,6 +45,11 @@ class LidarTCPServer:
                 continue
 
             fsa, lsa, cs = struct.unpack('<HHH', buffer[4:10])
+            # Chuẩn giao thức YDLidar X2/X2L/X4: bit thấp nhất của FSA và LSA luôn bằng 1
+            if (fsa & 1) == 0 or (lsa & 1) == 0:
+                del buffer[:2]
+                continue
+
             angle_fsa = (fsa >> 1) / 64.0
             angle_lsa = (lsa >> 1) / 64.0
 
@@ -52,16 +58,29 @@ class LidarTCPServer:
                 del buffer[:2]
                 continue
 
+            diff_angle = angle_lsa - angle_fsa
+            if diff_angle < 0:
+                diff_angle += 360.0
+            if diff_angle > 95.0:
+                del buffer[:2]
+                continue
+
             packet_len = 10 + 2 * lsn
             if len(buffer) < packet_len:
                 break
 
             samples = struct.unpack(f'<{lsn}H', buffer[10:packet_len])
-            del buffer[:packet_len]
+            # Kiểm tra checksum XOR chuẩn YDLidar để loại bỏ gói nhiễu UART/WebSocket
+            calc_cs = 0x55AA ^ fsa ^ (ct | (lsn << 8)) ^ lsa
+            for s in samples:
+                calc_cs ^= s
+            if calc_cs == cs:
+                self._xor_checksum_confirmed = True
+            elif self._xor_checksum_confirmed:
+                del buffer[:2]
+                continue
 
-            diff_angle = angle_lsa - angle_fsa
-            if diff_angle < 0:
-                diff_angle += 360.0
+            del buffer[:packet_len]
 
             for i in range(lsn):
                 raw_dist = samples[i]
@@ -134,20 +153,28 @@ class LidarTCPServer:
         return ""
 
     async def send_command(self, cmd: str) -> str:
+        c = (cmd or "").strip().upper()
+        if not c:
+            return ""
         if self.slam_mapper:
-            self.slam_mapper.apply_control_command(cmd)
+            self.slam_mapper.apply_control_command(c)
 
-        self.pending_commands.append(cmd)
+        if c in ("X", "G"):
+            self.pending_commands.clear()
+            self.pending_commands.append(c)
+        elif not self.pending_commands or self.pending_commands[-1] != c:
+            self.pending_commands.append(c)
+
         if self.active_writer is not None:
             try:
-                self.active_writer.write(f"{cmd}\n".encode('utf-8'))
+                self.active_writer.write(f"{c}\n".encode('utf-8'))
                 await self.active_writer.drain()
-                print(f"[*] Đã gửi lệnh '{cmd}' xuống ESP32-S3 qua TCP ({self.client_address})")
-                return f"Đã gửi ngay lệnh '{cmd}' tới ESP32-S3 & Cập nhật Bản đồ 2D"
+                print(f"[*] Đã gửi lệnh '{c}' xuống ESP32-S3 qua TCP ({self.client_address})")
+                return f"Đã gửi ngay lệnh '{c}' tới ESP32-S3 & Cập nhật Bản đồ 2D"
             except Exception as e:
                 print(f"[!] Lỗi khi gửi lệnh TCP xuống ESP32-S3: {e}")
                 self.active_writer = None
-        return f"Đã gửi lệnh '{cmd}' tới ESP32-S3 & Cập nhật Bản đồ SLAM 2D"
+        return f"Đã gửi lệnh '{c}' tới ESP32-S3 & Cập nhật Bản đồ SLAM 2D"
 
     async def handle_client(self, reader: asyncio.StreamReader, writer: asyncio.StreamWriter):
         addr = writer.get_extra_info('peername')

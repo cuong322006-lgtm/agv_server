@@ -17,14 +17,23 @@
 #include <Preferences.h>
 #include <WebServer.h>
 #include <DNSServer.h>
+#include <esp_wifi.h>
 #include "soc/soc.h"
 #include "soc/rtc_cntl_reg.h"
 
-// ================= 1. CẤU HÌNH WIFI MẶC ĐỊNH & DỰ PHÒNG =================
-const char* target_ssid     = "cuong";          // Ưu tiên mặc định 1: Hotspot điện thoại
-const char* password        = "3007322006";     // Mật khẩu của 'cuong'
-const char* backup_ssid     = "TP-Link_2726";   // Ưu tiên mặc định 2: Wi-Fi cố định
-const char* backup_password = "40363455";       // Mật khẩu của 'TP-Link_2726'
+// ================= 1. DANH SÁCH WIFI 2.4GHz TỰ ĐỘNG KẾT NỐI =================
+struct WiFiCred {
+  const char* ssid;
+  const char* pass;
+};
+// Thêm/sửa mạng Wi-Fi 2.4GHz tại đây (xe tự quét và bắt mạng khớp có sóng mạnh nhất)
+const WiFiCred KNOWN_WIFIS[] = {
+  {"superidol",     "333335555555333331"},
+  {"cuong",         "3007322006"},  // Hotspot điện thoại
+  {"TP-Link_2726",  "40363455"},    // Wi-Fi cố định
+  //{"Anh Hoa",       "88888888"},    // Wi-Fi Anh Hoa
+};
+const int KNOWN_WIFI_COUNT = sizeof(KNOWN_WIFIS) / sizeof(KNOWN_WIFIS[0]);
 
 Preferences wifiPrefs;
 WebServer portalServer(80);
@@ -351,6 +360,22 @@ void startSmartWiFiPortal() {
   }
 }
 
+void enableVietnamWiFiChannels() {
+  wifi_country_t cfg = {"VN", 1, 13, 20, WIFI_COUNTRY_POLICY_AUTO};
+  esp_wifi_set_country(&cfg);
+}
+
+String sanitizeHeaderValue(const String& s) {
+  String out = "";
+  for (size_t i = 0; i < s.length(); ++i) {
+    unsigned char ch = (unsigned char)s[i];
+    if (ch >= 0x20 && ch <= 0x7E) {
+      out += (char)ch;
+    }
+  }
+  return out;
+}
+
 void connectWiFi() {
   if (WiFi.status() == WL_CONNECTED) return;
 
@@ -358,15 +383,49 @@ void connectWiFi() {
 
   WiFi.mode(WIFI_STA);
   delay(150);
+  enableVietnamWiFiChannels();
   WiFi.setSleep(false);
   WiFi.setMinSecurity(WIFI_AUTH_WPA_PSK);
 
   String chosen_ssid = "";
   String chosen_pass = "";
+  String list_ssid = "";
+  String list_pass = "";
+  bool used_flash = false;
 
-  Serial.println("\n[WiFi] Đang quét các mạng Wi-Fi 2.4GHz xung quanh...");
+  Serial.println("\n[WiFi] Đang quét các mạng Wi-Fi 2.4GHz (kênh 1-13) xung quanh...");
   int n = WiFi.scanNetworks();
   if (n > 0) {
+    int best_exact_rssi = -999;
+    int best_sub_rssi = -999;
+    String sub_ssid = "";
+    String sub_pass = "";
+    for (int i = 0; i < n; ++i) {
+      String scanned = WiFi.SSID(i);
+      String s_low = scanned;
+      s_low.toLowerCase();
+      int rssi = WiFi.RSSI(i);
+      for (int k = 0; k < KNOWN_WIFI_COUNT; ++k) {
+        if (scanned.equalsIgnoreCase(KNOWN_WIFIS[k].ssid) && rssi > best_exact_rssi) {
+          best_exact_rssi = rssi;
+          list_ssid = scanned;
+          list_pass = String(KNOWN_WIFIS[k].pass);
+        } else {
+          String k_low = String(KNOWN_WIFIS[k].ssid);
+          k_low.toLowerCase();
+          if (s_low.indexOf(k_low) != -1 && rssi > best_sub_rssi) {
+            best_sub_rssi = rssi;
+            sub_ssid = scanned;
+            sub_pass = String(KNOWN_WIFIS[k].pass);
+          }
+        }
+      }
+    }
+    if (list_ssid.length() == 0 && sub_ssid.length() > 0) {
+      list_ssid = sub_ssid;
+      list_pass = sub_pass;
+    }
+
     if (saved_ssid.length() > 0) {
       String sv_low = saved_ssid;
       sv_low.toLowerCase();
@@ -377,31 +436,16 @@ void connectWiFi() {
         if (s_low == sv_low || s_low.indexOf(sv_low) != -1) {
           chosen_ssid = scanned;
           chosen_pass = saved_pass;
+          used_flash = true;
           Serial.printf("   --> [KHỚP WIFI ĐÃ LƯU TRONG FLASH]: '%s'\n", chosen_ssid.c_str());
           break;
         }
       }
     }
-    if (chosen_ssid.length() == 0) {
-      String t1_low = String(target_ssid);
-      t1_low.toLowerCase();
-      String t2_low = String(backup_ssid);
-      t2_low.toLowerCase();
-      for (int i = 0; i < n; ++i) {
-        String scanned = WiFi.SSID(i);
-        String s_low = scanned;
-        s_low.toLowerCase();
-        if (s_low == t1_low || s_low.indexOf(t1_low) != -1) {
-          chosen_ssid = scanned;
-          chosen_pass = String(password);
-          Serial.printf("   --> [TỰ ĐỘNG CHỌN MẠNG ƯU TIÊN 1]: '%s'\n", chosen_ssid.c_str());
-          break;
-        } else if (chosen_ssid.length() == 0 && (s_low == t2_low || s_low.indexOf(t2_low) != -1)) {
-          chosen_ssid = scanned;
-          chosen_pass = String(backup_password);
-          Serial.printf("   --> [TỰ ĐỘNG CHỌN MẠNG DỰ PHÒNG]: '%s'\n", chosen_ssid.c_str());
-        }
-      }
+    if (chosen_ssid.length() == 0 && list_ssid.length() > 0) {
+      chosen_ssid = list_ssid;
+      chosen_pass = list_pass;
+      Serial.printf("   --> [TỰ ĐỘNG CHỌN MẠNG TRONG DANH SÁCH]: '%s' (%d dBm)\n", chosen_ssid.c_str(), (best_exact_rssi > -999) ? best_exact_rssi : best_sub_rssi);
     }
   }
   WiFi.scanDelete();
@@ -409,8 +453,8 @@ void connectWiFi() {
   if (chosen_ssid.length() == 0) {
     startSmartWiFiPortal();
     loadWiFiFromFlash();
-    chosen_ssid = (saved_ssid.length() > 0) ? saved_ssid : String(target_ssid);
-    chosen_pass = (saved_ssid.length() > 0) ? saved_pass : String(password);
+    chosen_ssid = (saved_ssid.length() > 0) ? saved_ssid : String(KNOWN_WIFIS[0].ssid);
+    chosen_pass = (saved_ssid.length() > 0) ? saved_pass : String(KNOWN_WIFIS[0].pass);
   }
 
   Serial.print("[WiFi] Đang kết nối tới: '");
@@ -423,6 +467,19 @@ void connectWiFi() {
     delay(500);
     Serial.print(".");
     tries++;
+  }
+
+  if (WiFi.status() != WL_CONNECTED && used_flash && list_ssid.length() > 0 && !list_ssid.equals(chosen_ssid)) {
+    Serial.printf("\n[WiFi] Mạng Flash '%s' thất bại -> Thử sang '%s' trong danh sách...\n", chosen_ssid.c_str(), list_ssid.c_str());
+    WiFi.disconnect();
+    delay(150);
+    WiFi.begin(list_ssid.c_str(), list_pass.c_str());
+    tries = 0;
+    while (WiFi.status() != WL_CONNECTED && tries < 24) {
+      delay(500);
+      Serial.print(".");
+      tries++;
+    }
   }
 
   if (WiFi.status() == WL_CONNECTED) {
@@ -503,7 +560,8 @@ bool connectWebSocketTunnel() {
                "Connection: Upgrade\r\n" +
                "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\n" +
                "Sec-WebSocket-Version: 13\r\n" +
-               "X-AGV-Key: " + String(agv_secret_key) + "\r\n\r\n";
+               "X-AGV-Key: " + String(agv_secret_key) + "\r\n" +
+               "X-WiFi-SSID: " + sanitizeHeaderValue(WiFi.SSID()) + "\r\n\r\n";
 
   secureClient.print(req);
 
