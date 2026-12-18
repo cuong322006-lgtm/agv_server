@@ -1,17 +1,7 @@
-/*
- * CODE CHO ESP32-CAM: BẢN CHUẨN MƯỢT 12-15 FPS + MÀU CHUẨN SẮC NÉT + TỰ BUNG CỬA SỔ WIFI & ĐỒNG BỘ KÉP 2 ESP
- * 
- * Đã tích hợp:
- * 1. Trả lại 100% Nhân 0 (Core 0) cho chip Wi-Fi & mã hóa SSL -> Tốc độ gửi 2ms/ảnh!
- * 2. Dùng chuẩn HQVGA (240x176) với độ nét cao (Quality 12 - 16), màu gốc tự nhiên OV2640.
- * 3. Lưu Wi-Fi vĩnh viễn vào bộ nhớ Flash + Captive Portal DNS: Vừa bắt Wi-Fi "AGV_CAM_WIFI"
- *    trên điện thoại là TỰ ĐỘNG BUNG TRANG CÀI ĐẶT lên màn hình (không cần gõ 192.168.4.1)!
- * 4. Đồng bộ kép P2P: Nhập Wi-Fi 1 lần trên 1 mạch là cả 2 mạch cùng lưu và cùng kết nối!
- * 5. [MỚI NÂNG CẤP] Nút "XÓA MẠNG ĐÃ LƯU" trên cả Web điện thoại lẫn Web Dashboard để quay về mạng mặc định!
- */
-
 #include "esp_camera.h"
 #include <WiFi.h>
+#include <WiFiUdp.h>
+#include <WiFiClient.h>
 #include <WiFiClientSecure.h>
 #include <HTTPClient.h>
 #include <Preferences.h>
@@ -28,10 +18,10 @@ struct WiFiCred {
 };
 // Thêm/sửa mạng Wi-Fi 2.4GHz tại đây (xe tự quét và bắt mạng khớp có sóng mạnh nhất)
 const WiFiCred KNOWN_WIFIS[] = {
-  {"superidol",     "333335555555333331"},
+  //{"superidol",     "333335555555333331"},
   {"cuong",         "3007322006"},  // Hotspot điện thoại
-  {"TP-Link_2726",  "40363455"},    // Wi-Fi cố định
-  //{"Anh Hoa",       "88888888"},    // Wi-Fi Anh Hoa
+  //{"TP-Link_2726",  "40363455"},    // Wi-Fi cố định
+  {"Nha_Co_Mot_Em_Be",       "88888888"},    // Wi-Fi Anh Hoa
 };
 const int KNOWN_WIFI_COUNT = sizeof(KNOWN_WIFIS) / sizeof(KNOWN_WIFIS[0]);
 
@@ -72,10 +62,23 @@ const char* agv_secret_key   = "Cuong_AGV_Secret_2026";
 #define HREF_GPIO_NUM     23
 #define PCLK_GPIO_NUM     22
 
+WiFiClient       lanClient;
 WiFiClientSecure secureClient;
-bool ws_connected = false;
+Client*          activeClient = nullptr;
+bool             using_lan_direct = false;
+bool             ws_connected = false;
+
+#define AGV_SRV_UDP_PORT  8889
+#define CAM_LOCAL_UDP     8890
+WiFiUDP   camUdp;
+IPAddress laptop_lan_ip(0, 0, 0, 0);
+uint16_t  laptop_http_port = 8000;
+IPAddress hint_lan_ips[4];
+int       hint_lan_ip_count = 0;
+unsigned long last_lan_recheck_ms = 0;
+
 uint32_t frame_count = 0;
-int current_quality = 18;
+int current_quality = 16;
 int fail_streak = 0;
 int in_flight_frames = 0;
 
@@ -483,9 +486,12 @@ void connectWiFi() {
   }
 
   if (WiFi.status() == WL_CONNECTED) {
-    // === [CHẾ ĐỘ LÀM MÁT RF] Hạ công suất phát Wi-Fi xuống 15dBm (giảm 40% nhiệt lượng lồng sắt mà sóng vẫn khỏe) ===
+    // === [CHẾ ĐỘ LÀM MÁT RF + KHÔNG SLEEP] Hạ công suất phát Wi-Fi 15dBm + tắt Modem Sleep để bắn ảnh LAN < 5ms! ===
     WiFi.setTxPower(WIFI_POWER_15dBm);
+    esp_wifi_set_ps(WIFI_PS_NONE);
     WiFi.config(WiFi.localIP(), WiFi.gatewayIP(), WiFi.subnetMask(), IPAddress(8, 8, 8, 8), IPAddress(1, 1, 1, 1));
+    camUdp.stop();
+    camUdp.begin(CAM_LOCAL_UDP);
     Serial.println("\n[WiFi] Đã kết nối thành công! IP của ESP32-CAM: " + WiFi.localIP().toString());
   } else {
     Serial.println("\n[WiFi] Kết nối thất bại -> Bật Captive Portal tự bung cửa sổ (AGV_CAM_WIFI)...");
@@ -493,124 +499,236 @@ void connectWiFi() {
   }
 }
 
-void syncLatestTunnelFromCloud() {
-  // [SỬA LẠI - CHẨN ĐOÁN TUNNEL] Dừng kết nối cũ để giải phóng RAM cho TLS của ntfy.sh + in rõ kết quả đồng bộ
+void closeActiveWsClient() {
+  lanClient.stop();
   secureClient.stop();
+  activeClient = nullptr;
+  ws_connected = false;
+  using_lan_direct = false;
+}
+
+bool activeWsConnected() {
+  return ws_connected && (activeClient != nullptr) && activeClient->connected();
+}
+
+void parseHintLanIps(const String& csv) {
+  hint_lan_ip_count = 0;
+  int start = 0;
+  while (start < (int)csv.length() && hint_lan_ip_count < 4) {
+    int comma = csv.indexOf(',', start);
+    String tok = (comma == -1) ? csv.substring(start) : csv.substring(start, comma);
+    tok.trim();
+    IPAddress ip;
+    if (tok.length() >= 7 && ip.fromString(tok)) {
+      hint_lan_ips[hint_lan_ip_count++] = ip;
+    }
+    if (comma == -1) break;
+    start = comma + 1;
+  }
+}
+
+bool discoverLaptopDirectLAN(unsigned long wait_ms) {
+  if (WiFi.status() != WL_CONNECTED) return false;
+  String disc = "AGV_DISC|CAM|" + String(agv_secret_key) + "|" + sanitizeHeaderValue(WiFi.SSID());
+  const uint8_t* raw = (const uint8_t*)disc.c_str();
+  size_t len = disc.length();
+
+  IPAddress local = WiFi.localIP();
+  IPAddress mask  = WiFi.subnetMask();
+  IPAddress subBcast((local[0] & mask[0]) | (~mask[0] & 0xFF),
+                     (local[1] & mask[1]) | (~mask[1] & 0xFF),
+                     (local[2] & mask[2]) | (~mask[2] & 0xFF),
+                     (local[3] & mask[3]) | (~mask[3] & 0xFF));
+  camUdp.beginPacket(subBcast, AGV_SRV_UDP_PORT);
+  camUdp.write(raw, len);
+  camUdp.endPacket();
+
+  IPAddress gw = WiFi.gatewayIP();
+  if (gw[0] != 0) {
+    camUdp.beginPacket(gw, AGV_SRV_UDP_PORT);
+    camUdp.write(raw, len);
+    camUdp.endPacket();
+  }
+
+  for (int i = 0; i < hint_lan_ip_count; i++) {
+    if (hint_lan_ips[i] != gw) {
+      camUdp.beginPacket(hint_lan_ips[i], AGV_SRV_UDP_PORT);
+      camUdp.write(raw, len);
+      camUdp.endPacket();
+    }
+  }
+
+  unsigned long t0 = millis();
+  uint8_t rx[160];
+  while (millis() - t0 < wait_ms) {
+    int pktSize = camUdp.parsePacket();
+    if (pktSize > 0) {
+      int n = camUdp.read(rx, sizeof(rx) - 1);
+      if (n > 0) {
+        rx[n] = 0;
+        if (strncmp((const char*)rx, "AGV_HERE|", 9) == 0 || strncmp((const char*)rx, "AGV_SRV|", 8) == 0) {
+          laptop_lan_ip = camUdp.remoteIP();
+          int p = atoi((const char*)(rx + (rx[4] == 'H' ? 9 : 8)));
+          laptop_http_port = (p > 0 && p < 65535) ? (uint16_t)p : 8000;
+          Serial.printf("[LAN-DISCOVER] ⚡ Đã tìm thấy Laptop trực tiếp tại %s:%u!\n",
+                        laptop_lan_ip.toString().c_str(), laptop_http_port);
+          return true;
+        }
+      }
+    }
+    delay(4);
+  }
+  return false;
+}
+
+void syncLatestTunnelFromCloud() {
+  closeActiveWsClient();
   WiFiClientSecure syncClient;
   syncClient.setInsecure();
   HTTPClient https;
-  https.setTimeout(8000);
-  Serial.println("[AUTO-SYNC] Đang kiểm tra địa chỉ Đường Hầm mới nhất từ Server...");
+  https.setTimeout(5000);
+  Serial.println("[AUTO-SYNC] Đang đồng bộ IP LAN Laptop & Đường Hầm từ Server...");
   if (https.begin(syncClient, tunnel_sync_url)) {
     int code = https.GET();
-    if (code != 200) {
-      Serial.printf("[AUTO-SYNC] LỖI: không đọc được ntfy.sh (HTTP code = %d). Kiểm tra Wi-Fi có Internet không!\n", code);
-    }
     if (code == 200) {
       String body = https.getString();
       body.trim();
-      int lastNewline = body.lastIndexOf('\n');
-      String latest = (lastNewline != -1) ? body.substring(lastNewline + 1) : body;
-      latest.trim();
-      latest.replace("https://", "");
-      latest.replace("http://", "");
-      int slashIdx = latest.indexOf('/');
-      if (slashIdx != -1) latest = latest.substring(0, slashIdx);
+      int pos = body.length();
+      bool got_tunnel = false, got_lan = false;
+      while (pos > 0 && (!got_tunnel || !got_lan)) {
+        int prevNl = body.lastIndexOf('\n', pos - 1);
+        String line = (prevNl == -1) ? body.substring(0, pos) : body.substring(prevNl + 1, pos);
+        line.trim();
+        pos = (prevNl == -1) ? 0 : prevNl;
 
-      if (latest.endsWith(".trycloudflare.com") && latest != tunnel_host) {
-        tunnel_host = latest;
-        Serial.println("[AUTO-SYNC] Đã tự động cập nhật Đường Hầm mới: " + tunnel_host);
-      } else {
-        Serial.println("[AUTO-SYNC] Đường hầm trên ntfy.sh = " + latest + " (giống đường hầm đang dùng hoặc không hợp lệ). Nếu vẫn lỗi -> Server/cloudflared trên máy tính CHƯA chạy!");
+        if (!got_lan && line.startsWith("LAN:")) {
+          parseHintLanIps(line.substring(4));
+          got_lan = (hint_lan_ip_count > 0);
+          if (got_lan) {
+            Serial.println("[AUTO-SYNC] ⚡ Đã nhận gợi ý IP LAN Laptop: " + hint_lan_ips[0].toString());
+          }
+        } else if (!got_tunnel) {
+          line.replace("https://", "");
+          line.replace("http://", "");
+          int slashIdx = line.indexOf('/');
+          if (slashIdx != -1) line = line.substring(0, slashIdx);
+          if (line.endsWith(".trycloudflare.com") && line.length() > 18) {
+            got_tunnel = true;
+            if (line != tunnel_host) {
+              tunnel_host = line;
+              Serial.println("[AUTO-SYNC] Đã cập nhật Đường Hầm dự phòng: " + tunnel_host);
+            }
+          }
+        }
       }
     }
     https.end();
   }
 }
 
-bool connectWebSocketTunnel() {
-  secureClient.stop();
-  secureClient.setInsecure();
-
-  Serial.printf("[WSS-TUNNEL] Đang mở đường ống tới %s ...\n", tunnel_host.c_str());
-  // [SỬA LẠI - CHẨN ĐOÁN TUNNEL] In ra kết quả phân giải DNS + lỗi TLS để biết chính xác vì sao không vào được đường hầm
-  IPAddress resolved;
-  if (!WiFi.hostByName(tunnel_host.c_str(), resolved)) {
-    Serial.println("[WSS-TUNNEL] KHÔNG phân giải được tên miền (DNS lỗi hoặc đường hầm đã chết)!");
-  } else {
-    Serial.println("[WSS-TUNNEL] DNS OK -> " + resolved.toString());
-  }
-  if (!secureClient.connect(tunnel_host.c_str(), 443)) {
-    char errbuf[100];
-    int sslerr = secureClient.lastError(errbuf, sizeof(errbuf));
-    Serial.printf("[WSS-TUNNEL] Chưa kết nối được tới Cloudflare Tunnel! (mã lỗi TLS %d: %s | RAM trống: %u bytes)\n", sslerr, errbuf, (unsigned)ESP.getFreeHeap());
-    // [SỬA LẠI] Đồng bộ lại link đường hầm NGAY ở mỗi lần lỗi (trước đây phải lỗi 3 lần mới đồng bộ -> rất chậm)
-    syncLatestTunnelFromCloud();
-    fail_streak = 0;
-    return false;
-  }
-
-  fail_streak = 0;
-  in_flight_frames = 0;
-  secureClient.setNoDelay(true);
-
+bool performWsHandshake(Client& cli, const String& hostHdr) {
   String req = String("GET /ws/push_frame HTTP/1.1\r\n") +
-               "Host: " + tunnel_host + "\r\n" +
+               "Host: " + hostHdr + "\r\n" +
                "Upgrade: websocket\r\n" +
                "Connection: Upgrade\r\n" +
                "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\n" +
                "Sec-WebSocket-Version: 13\r\n" +
                "X-AGV-Key: " + String(agv_secret_key) + "\r\n" +
                "X-WiFi-SSID: " + sanitizeHeaderValue(WiFi.SSID()) + "\r\n\r\n";
-
-  secureClient.print(req);
+  cli.print(req);
 
   unsigned long start = millis();
-  while (secureClient.connected() && !secureClient.available()) {
-    if (millis() - start > 5000) {
-      Serial.println("[WSS-TUNNEL] Quá thời gian chờ bắt tay WebSocket!");
-      secureClient.stop();
+  while (cli.connected() && !cli.available()) {
+    if (millis() - start > 3500) {
+      cli.stop();
       return false;
     }
-    delay(10);
+    delay(5);
   }
 
-  String statusLine = secureClient.readStringUntil('\n');
-  while (secureClient.connected()) {
-    String line = secureClient.readStringUntil('\n');
+  String statusLine = cli.readStringUntil('\n');
+  while (cli.connected() && cli.available()) {
+    String line = cli.readStringUntil('\n');
     if (line == "\r" || line.length() == 0) break;
   }
+  return (statusLine.indexOf("101") != -1);
+}
 
-  if (statusLine.indexOf("101") != -1) {
-    Serial.println("[WSS-TUNNEL] ĐÃ MỞ ĐƯỜNG ỐNG WEBSOCKET SIÊU TỐC THÀNH CÔNG!");
-    ws_connected = true;
-    return true;
-  } else {
-    Serial.println("[WSS-TUNNEL] Phản hồi từ đường hầm: " + statusLine);
-    secureClient.stop();
-    ws_connected = false;
-    syncLatestTunnelFromCloud();
+bool connectDirectLanWebSocket() {
+  closeActiveWsClient();
+  if (!discoverLaptopDirectLAN(180)) {
     return false;
   }
+
+  Serial.printf("[LAN-WS] ⚡ Đang mở đường ống TRỰC TIẾP (không mã hóa SSL) tới %s:%u ...\n",
+                laptop_lan_ip.toString().c_str(), laptop_http_port);
+  if (!lanClient.connect(laptop_lan_ip, laptop_http_port, 1500)) {
+    return false;
+  }
+  lanClient.setNoDelay(true);
+
+  String hostHdr = laptop_lan_ip.toString() + ":" + String(laptop_http_port);
+  if (performWsHandshake(lanClient, hostHdr)) {
+    activeClient = &lanClient;
+    using_lan_direct = true;
+    ws_connected = true;
+    in_flight_frames = 0;
+    Serial.println("[LAN-WS] 🚀 ĐÃ MỞ ĐƯỜNG ỐNG CAMERA LAN TRỰC TIẾP SIÊU TỐC (< 5ms/frame, 22 FPS)!");
+    return true;
+  }
+  lanClient.stop();
+  return false;
+}
+
+bool connectWebSocketBest() {
+  // Ưu tiên số 1: Truyền thẳng LAN về Laptop (0% tốn CPU SSL, không vòng qua Hong Kong!)
+  if (connectDirectLanWebSocket()) {
+    return true;
+  }
+
+  // Nếu chưa thấy, đồng bộ IP LAN mới nhất từ ntfy.sh rồi thử bắt tay LAN thêm 1 lần nữa
+  syncLatestTunnelFromCloud();
+  if (connectDirectLanWebSocket()) {
+    return true;
+  }
+
+  // Dự phòng số 2: Chỉ khi khác mạng hoàn toàn mới đi qua Cloudflare Tunnel WSS
+  closeActiveWsClient();
+  secureClient.setInsecure();
+  Serial.printf("[WSS-TUNNEL] Chuyển sang dự phòng Đường Hầm %s ...\n", tunnel_host.c_str());
+  if (!secureClient.connect(tunnel_host.c_str(), 443)) {
+    return false;
+  }
+  secureClient.setNoDelay(true);
+  if (performWsHandshake(secureClient, tunnel_host)) {
+    activeClient = &secureClient;
+    using_lan_direct = false;
+    ws_connected = true;
+    in_flight_frames = 0;
+    Serial.println("[WSS-TUNNEL] Đã mở đường ống WebSocket dự phòng qua Đường Hầm!");
+    return true;
+  }
+  secureClient.stop();
+  return false;
 }
 
 void drainServerAcks() {
-  while (secureClient.available() > 0) {
-    int c = secureClient.read();
+  if (!activeWsConnected()) return;
+  while (activeClient->available() > 0) {
+    int c = activeClient->read();
     if (c == 'K') {
       if (in_flight_frames > 0) in_flight_frames--;
     }
     else if (c == '#') {
-      String cmdLine = secureClient.readStringUntil('\n');
+      String cmdLine = activeClient->readStringUntil('\n');
       cmdLine.trim();
       if (cmdLine.startsWith("WIFI:")) {
         String payload = cmdLine.substring(5);
         if (payload == "CLEAR" || payload.startsWith("CLEAR")) {
           clearWiFiFromFlash();
-          if (in_flight_frames > 0) in_flight_frames--;
+          in_flight_frames = 0;
           Serial.println("[WIFI-OTA] Đã nhận lệnh XÓA FLASH từ Dashboard! Đang kết nối lại Wi-Fi mặc định...");
-          secureClient.stop();
-          ws_connected = false;
+          closeActiveWsClient();
           WiFi.disconnect();
           delay(200);
           connectWiFi();
@@ -624,10 +742,9 @@ void drainServerAcks() {
           new_p.trim();
           if (new_s.length() > 0) {
             saveWiFiToFlash(new_s, new_p);
-            if (in_flight_frames > 0) in_flight_frames--;
+            in_flight_frames = 0;
             Serial.println("[WIFI-OTA] Đang đồng bộ sang ESP32-S3 (nếu đang phát AP) và chuyển sang mạng Wi-Fi mới...");
-            secureClient.stop();
-            ws_connected = false;
+            closeActiveWsClient();
             syncWiFiToSiblingESP(new_s, new_p);
             WiFi.disconnect();
             delay(200);
@@ -641,25 +758,26 @@ void drainServerAcks() {
 }
 
 bool sendFrameOverWebSocket(const uint8_t* buf, size_t len) {
-  if (!secureClient.connected()) {
-    ws_connected = false;
+  if (!activeWsConnected()) {
+    closeActiveWsClient();
     return false;
   }
 
   drainServerAcks();
 
+  int max_inflight = using_lan_direct ? 6 : 4;
+  unsigned long wait_budget = using_lan_direct ? 25 : 65;
   unsigned long wait_start = millis();
-  // Mở rộng đường ống Pipelining lên 4 khung hình bay song song (không bắt ESP32-CAM đứng chờ khứ hồi từng tấm)
-  while (in_flight_frames >= 4 && (millis() - wait_start < 65)) {
+  while (in_flight_frames >= max_inflight && (millis() - wait_start < wait_budget)) {
     drainServerAcks();
-    if (!secureClient.connected()) {
-      ws_connected = false;
+    if (!activeWsConnected()) {
+      closeActiveWsClient();
       return false;
     }
     delay(1);
   }
-  if (in_flight_frames >= 4) {
-    in_flight_frames = 2;
+  if (in_flight_frames >= max_inflight) {
+    in_flight_frames = max_inflight / 2;
   }
 
   uint8_t hdr[8];
@@ -682,15 +800,15 @@ bool sendFrameOverWebSocket(const uint8_t* buf, size_t len) {
   if (ws_pkt_buf != NULL && total_len <= MAX_WS_PKT_SIZE) {
     memcpy(ws_pkt_buf, hdr, hdr_len);
     memcpy(ws_pkt_buf + hdr_len, buf, len);
-    
-    // Gửi nguyên vẹn toàn bộ tệp ảnh VGA (vòng lặp đảm bảo đẩy hết 100% byte qua SSL Record 16KB mà không bị đứt)
+
     size_t sent = 0;
     unsigned long write_t0 = millis();
+    unsigned long timeout_ms = using_lan_direct ? 450 : 1500;
     while (sent < total_len) {
-      size_t chunk = secureClient.write(ws_pkt_buf + sent, total_len - sent);
+      size_t chunk = activeClient->write(ws_pkt_buf + sent, total_len - sent);
       if (chunk == 0) {
-        if (!secureClient.connected() || (millis() - write_t0 > 1500)) {
-          ws_connected = false;
+        if (!activeWsConnected() || (millis() - write_t0 > timeout_ms)) {
+          closeActiveWsClient();
           return false;
         }
         delay(1);
@@ -707,11 +825,19 @@ bool sendFrameOverWebSocket(const uint8_t* buf, size_t len) {
 
 void adjustQualityByNetworkSpeed(unsigned long send_ms, size_t jpg_len) {
   int new_quality = current_quality;
-  // Ngưỡng tối ưu cho VGA (640x480) siêu mượt: giữ ảnh tầm 5.5KB - 10KB để truyền vèo qua SSL < 40ms
-  if ((send_ms > 65 || jpg_len > 10500) && current_quality < 26) {
-    new_quality += 1;
-  } else if (send_ms < 35 && jpg_len < 6000 && current_quality > 16) {
-    new_quality -= 1;
+  if (using_lan_direct) {
+    // Trên LAN trực tiếp băng thông cực rộng -> cho phép ảnh VGA sắc nét hơn (Quality 13..22) mà truyền vẫn < 8ms!
+    if ((send_ms > 22 || jpg_len > 16500) && current_quality < 22) {
+      new_quality += 1;
+    } else if (send_ms < 10 && jpg_len < 11000 && current_quality > 13) {
+      new_quality -= 1;
+    }
+  } else {
+    if ((send_ms > 65 || jpg_len > 10500) && current_quality < 26) {
+      new_quality += 1;
+    } else if (send_ms < 35 && jpg_len < 6000 && current_quality > 16) {
+      new_quality -= 1;
+    }
   }
 
   if (new_quality != current_quality) {
@@ -793,24 +919,29 @@ void setup() {
   }
 
   connectWiFi();
-  // [SỬA LẠI] Lấy link đường hầm MỚI NHẤT ngay khi khởi động (tránh dùng link cũ đã chết của lần chạy trước)
-  syncLatestTunnelFromCloud();
-  connectWebSocketTunnel();
+  connectWebSocketBest();
 }
 
 void loop() {
   unsigned long loop_start = millis();
 
   if (WiFi.status() != WL_CONNECTED) {
-    ws_connected = false;
+    closeActiveWsClient();
     connectWiFi();
     return;
   }
 
-  if (!ws_connected) {
-    if (!connectWebSocketTunnel()) {
-      delay(200);
+  if (!activeWsConnected()) {
+    if (!connectWebSocketBest()) {
+      delay(150);
       return;
+    }
+  } else if (!using_lan_direct && (millis() - last_lan_recheck_ms >= 6000)) {
+    // Nếu đang ở chế độ dự phòng Tunnel mà Laptop vừa vào cùng mạng LAN -> tự động nhảy sang LAN trực tiếp < 5ms!
+    last_lan_recheck_ms = millis();
+    if (discoverLaptopDirectLAN(40)) {
+      Serial.println("[LAN-UPGRADE] ⚡ Phát hiện Laptop trong cùng LAN -> Chuyển ngay sang truyền thẳng LAN!");
+      connectDirectLanWebSocket();
     }
   }
 
@@ -818,7 +949,7 @@ void loop() {
 
   camera_fb_t * fb = esp_camera_fb_get();
   if (!fb) {
-    delay(5);
+    delay(3);
     return;
   }
 
@@ -831,20 +962,21 @@ void loop() {
   if (ok) {
     frame_count++;
     adjustQualityByNetworkSpeed(send_ms, jpg_len);
-    if (frame_count == 1 || frame_count % 30 == 0) {
-      Serial.printf("[COOL-VGA] Frame #%u | %u bytes | %lu ms | Quality: %d\n",
+    if (frame_count == 1 || frame_count % 40 == 0) {
+      Serial.printf("[%s] Frame #%u | %u bytes | %lu ms | Quality: %d\n",
+                    using_lan_direct ? "LAN-DIRECT" : "WSS-TUNNEL",
                     frame_count, (unsigned int)jpg_len, send_ms, current_quality);
     }
   } else {
-    Serial.println("[COOL-VGA] Đường ống ngắt, đang tự động nối lại...");
+    Serial.println("[CAM] Đường ống ngắt, đang tự động nối lại...");
   }
 
-  // === [CHẾ ĐỘ LÀM MÁT CPU - FRAME PACING 14 FPS (70ms/khung hình)] ===
-  // Nếu gửi ảnh xong sớm (ví dụ mất 25ms), cho CPU nghỉ 45ms còn lại để hạ nhiệt mà hình ảnh vẫn đều đặn 14 FPS không giật!
+  // LAN trực tiếp không tốn CPU mã hóa SSL -> nâng lên 22 FPS (45ms/frame) mượt tức thì mà chip vẫn mát!
+  unsigned long target_frame_ms = using_lan_direct ? 45 : 70;
   unsigned long elapsed = millis() - loop_start;
-  if (elapsed < 70) {
-    delay(70 - elapsed);
+  if (elapsed < target_frame_ms) {
+    delay(target_frame_ms - elapsed);
   } else {
-    delay(4);
+    delay(2);
   }
 }

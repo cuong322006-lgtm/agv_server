@@ -21,8 +21,10 @@ class SLAMMapper:
         self.body_polar_updated_at = np.zeros(360, dtype=np.float64)
 
         self.total_packets = 0
+        self.data_version = 0
         self.last_hw_scan_time = 0.0
         self.last_s3_seen_time = 0.0
+        self.last_motion_time = 0.0
         self.s3_connected = False
 
         # Trạng thái vị trí xe AGV trên bản đồ
@@ -39,12 +41,28 @@ class SLAMMapper:
         self.last_ultrasonic_time = 0.0
         self.ultrasonic_history = deque(maxlen=60)
 
-        # Trạng thái Trạm Định Vị Kho Di Động (Wi-Fi FTM 802.11mc + BLE Beacon - Bán kính 1m)
+        # Trạng thái Trạm Định Vị Kho Di Động + Đôi Tai Định Hướng 360° (ESP32-C3 Mini + ESP32-S3)
         self.beacon_zone_id = 1
         self.beacon_dist_cm = 0
         self.beacon_rssi = 0
         self.beacon_in_zone = False
-        self.beacon_src_mode = 0  # 0=None, 1=BLE, 2=FTM, 3=FTM+BLE
+        self.beacon_src_mode = 0  # 0=None, 1=BLE, 2=FTM, 3=FTM+BLE, 4=DUAL-EAR 360
+        self.beacon_c3_online = False
+        self.beacon_c3_rssi = 0
+        self.beacon_has_dir = False
+        self.beacon_bearing_deg = 0
+        self.beacon_dir_sector = 0  # 0=None, 1=FRONT, 2=LEFT, 3=RIGHT, 4=REAR
+        self.beacon_cal_offset_db = 0.0
+        self.last_c3_online_time = 0.0
+        # Trạng thái Tai Trái C3 Mini truyền thẳng qua Wi-Fi UDP (không cần phụ thuộc dây cổng P2!)
+        self.c3_udp_last_time = 0.0
+        self.c3_udp_seen_time = 0.0
+        self.c3_udp_rssi_dbm = 0
+        self.c3_udp_rssi_float = 0.0
+        self.srv_bearing_sin = 0.0
+        self.srv_bearing_cos = 1.0
+        self.srv_bearing_init = False
+        self.srv_cal_offset_db = 0.0
         self.zone_radius_cm = 100
         self.last_beacon_time = 0.0
         self.zone_center_mm = None
@@ -67,6 +85,7 @@ class SLAMMapper:
 
     def rotate_lidar_offset(self, delta_deg: float) -> float:
         self.lidar_mount_offset_deg = (self.lidar_mount_offset_deg + delta_deg) % 360.0
+        self.data_version += 1
         print(f"[*] [SLAM] Da xoay goc bu huong dau xe Lidar thanh: {self.lidar_mount_offset_deg:.0f} deg")
         return self.lidar_mount_offset_deg
 
@@ -74,33 +93,197 @@ class SLAMMapper:
         self.ultrasonic_mm = int(dist_mm)
         self.last_ultrasonic_time = time.time()
         self.ultrasonic_history.append(self.ultrasonic_mm)
+        self.data_version += 1
 
-    def update_beacon(self, zone_id: int, dist_cm: int, rssi_dbm: int, in_zone: bool, src_mode: int):
+    def notify_c3_wireless_heartbeat(self):
+        self.c3_udp_last_time = time.time()
+        self.data_version += 1
+
+    def calibrate_server_dual_ear(self, action: str = "ZERO") -> str:
+        act = (action or "ZERO").strip().upper()
+        if act == "RESET":
+            self.srv_cal_offset_db = 0.0
+            self.beacon_cal_offset_db = 0.0
+            self.data_version += 1
+            return "↺ Đã Reset độ lệch 2 tai về 0.0 dB!"
+        now = time.time()
+        c3_ok = ((now - self.c3_udp_seen_time) < 6.0 and self.c3_udp_rssi_float < 0) or (
+            self.beacon_c3_online and self.beacon_c3_rssi < 0
+        )
+        s3_ok = (now - self.last_beacon_time) < 8.0 and self.beacon_rssi < 0
+        if c3_ok and s3_ok:
+            c3_val = self.c3_udp_rssi_float if (now - self.c3_udp_seen_time) < 6.0 else float(self.beacon_c3_rssi)
+            self.srv_cal_offset_db = max(-25.0, min(25.0, float(self.beacon_rssi) - c3_val))
+            self.beacon_cal_offset_db = self.srv_cal_offset_db
+            self.srv_bearing_sin = 0.0
+            self.srv_bearing_cos = 1.0
+            self.beacon_bearing_deg = 0
+            self.beacon_dir_sector = 1
+            self.data_version += 1
+            return f"⚖️ Đã khóa hướng 0° thành công! (Bù lệch S3-C3 = {self.srv_cal_offset_db:+.1f} dB)"
+        return "⚖️ Đã gửi lệnh Cân Bằng Hướng 0° (Hãy bật Trạm Kho trước mũi xe ~1m để lấy mẫu cả 2 tai)!"
+
+    def _recompute_wireless_dual_ear(self, now: float):
+        """Nếu cổng dây P2 không có tín hiệu nhưng C3 Mini đang gửi UDP không dây -> tính góc hướng 360° ngay trên Server!"""
+        c3_udp_alive = (now - self.c3_udp_last_time) < 5.0
+        if not c3_udp_alive:
+            return
+        self.beacon_c3_online = True
+        self.last_c3_online_time = now
+        c3_seen = (now - self.c3_udp_seen_time) < 6.5 and self.c3_udp_rssi_dbm < 0
+        s3_seen = (now - self.last_beacon_time) < 8.0 and self.beacon_rssi < 0
+
+        if c3_seen:
+            self.beacon_c3_rssi = self.c3_udp_rssi_dbm
+            # Nếu S3 tạm bị khuất vách nhưng C3 thấy Trạm -> cập nhật luôn khoảng cách từ C3 để không mất Trạm!
+            c3_adj = self.c3_udp_rssi_float + self.srv_cal_offset_db
+            c3_d_cm = int(max(10.0, min(1500.0, (10.0 ** ((-53.0 - c3_adj) / 22.5)) * 100.0)))
+            if not s3_seen or self.beacon_dist_cm <= 0:
+                self.beacon_dist_cm = c3_d_cm
+                self.beacon_in_zone = self.beacon_dist_cm <= self.zone_radius_cm
+                self.last_beacon_time = now
+            elif c3_d_cm < self.beacon_dist_cm:
+                self.beacon_dist_cm = int(0.55 * c3_d_cm + 0.45 * self.beacon_dist_cm)
+                self.beacon_in_zone = self.beacon_dist_cm <= self.zone_radius_cm
+
+        if not (c3_seen or s3_seen):
+            self.beacon_has_dir = False
+            self.beacon_dir_sector = 0
+            return
+
+        if c3_seen and s3_seen:
+            diff_db = (float(self.beacon_rssi) - self.c3_udp_rssi_float) - self.srv_cal_offset_db
+            norm_lr = max(-1.0, min(1.0, diff_db / 8.5))
+            raw_deg = math.degrees(math.asin(norm_lr))
+        elif c3_seen and not s3_seen:
+            raw_deg = -78.0
+        else:
+            raw_deg = 78.0
+
+        rad = math.radians(raw_deg)
+        if not self.srv_bearing_init:
+            self.srv_bearing_sin = math.sin(rad)
+            self.srv_bearing_cos = math.cos(rad)
+            self.srv_bearing_init = True
+        else:
+            self.srv_bearing_sin = 0.45 * math.sin(rad) + 0.55 * self.srv_bearing_sin
+            self.srv_bearing_cos = 0.45 * math.cos(rad) + 0.55 * self.srv_bearing_cos
+
+        ang = int(round(math.degrees(math.atan2(self.srv_bearing_sin, self.srv_bearing_cos))))
+        self.beacon_bearing_deg = ang
+        self.beacon_has_dir = True
+        self.beacon_src_mode = 4
+        if -18 <= ang <= 18:
+            self.beacon_dir_sector = 1
+        elif -135 <= ang < -18:
+            self.beacon_dir_sector = 2
+        elif 18 < ang <= 135:
+            self.beacon_dir_sector = 3
+        else:
+            self.beacon_dir_sector = 4
+
+    def update_c3_wireless_ear(self, seen: bool, zone_id: int, rssi_dbm: int, rssi_float: float):
+        now = time.time()
+        self.c3_udp_last_time = now
+        if seen and rssi_dbm < 0:
+            self.c3_udp_seen_time = now
+            self.c3_udp_rssi_dbm = int(rssi_dbm)
+            self.c3_udp_rssi_float = float(rssi_float)
+            if zone_id > 0:
+                self.beacon_zone_id = int(zone_id)
+        self._recompute_wireless_dual_ear(now)
+        self.data_version += 1
+
+    def update_beacon(
+        self,
+        zone_id: int,
+        dist_cm: int,
+        rssi_dbm: int,
+        in_zone: bool,
+        src_mode: int,
+        c3_online: bool = False,
+        c3_rssi_dbm: int = 0,
+        has_dir: bool = False,
+        bearing_deg: int = 0,
+        dir_sector: int = 0,
+        cal_offset_db: float = 0.0,
+    ):
+        now = time.time()
+        # Nếu cổng P2 có dây chưa truyền nhưng C3 Mini đang truyền thẳng qua Wi-Fi UDP -> giữ nguyên trạng thái C3 UDP!
+        c3_udp_active = (now - self.c3_udp_last_time) < 5.0
+        if c3_online:
+            self.beacon_c3_online = True
+            self.last_c3_online_time = now
+            self.beacon_cal_offset_db = float(cal_offset_db)
+        elif not c3_udp_active:
+            self.beacon_c3_online = False
+            self.beacon_cal_offset_db = float(cal_offset_db)
+        else:
+            self.beacon_cal_offset_db = self.srv_cal_offset_db
+
+        # Nếu gói định kỳ từ ESP32-S3 gửi dist_cm == 0 tạm thời (< 7.5s từ lần đo hợp lệ gần nhất), giữ nguyên trạng thái để không nhấp nháy UI!
+        if int(dist_cm) <= 0:
+            if (now - self.last_beacon_time) >= 7.5:
+                self.beacon_dist_cm = 0
+                self.beacon_in_zone = False
+                self.beacon_src_mode = 0
+                self.beacon_has_dir = False
+                self.data_version += 1
+            return
+
         was_in_zone = self.beacon_in_zone
         self.beacon_zone_id = int(zone_id)
         self.beacon_dist_cm = int(dist_cm)
         self.beacon_rssi = int(rssi_dbm)
+        self.beacon_c3_rssi = int(c3_rssi_dbm) if c3_online else self.beacon_c3_rssi
         self.beacon_in_zone = bool(self.beacon_dist_cm > 0 and self.beacon_dist_cm <= self.zone_radius_cm)
         self.beacon_src_mode = int(src_mode)
-        self.last_beacon_time = time.time()
+        if c3_online and has_dir:
+            self.beacon_has_dir = True
+            self.beacon_bearing_deg = int(max(-180, min(180, bearing_deg)))
+            self.beacon_dir_sector = int(dir_sector)
+        elif c3_udp_active:
+            self._recompute_wireless_dual_ear(now)
+        else:
+            self.beacon_has_dir = False
+            self.beacon_dir_sector = 0
+        self.last_beacon_time = now
+        self.data_version += 1
 
         # Khi AGV vừa chạm ranh giới 1m lần đầu -> chốt tâm vùng kho ảo trên bản đồ SLAM để hiển thị trực quan
         if self.beacon_in_zone and (not was_in_zone or self.zone_center_mm is None) and dist_cm > 0:
-            head_rad = math.radians(self.robot_theta_deg - 90.0)
+            ang_offset = float(self.beacon_bearing_deg) if self.beacon_has_dir else 0.0
+            head_rad = math.radians(self.robot_theta_deg + ang_offset - 90.0)
             cx = self.robot_x_mm + (dist_cm * 10.0) * math.cos(head_rad)
             cy = self.robot_y_mm + (dist_cm * 10.0) * math.sin(head_rad)
             self.zone_center_mm = (cx, cy)
 
     def get_beacon_status(self) -> dict:
         now = time.time()
-        online = (now - self.last_beacon_time) < 6.0 and self.beacon_dist_cm > 0
-        mode_names = {0: "NONE", 1: "BLE", 2: "FTM", 3: "FTM+BLE"}
+        online = (now - self.last_beacon_time) < 8.0 and self.beacon_dist_cm > 0
+        c3_alive = self.beacon_c3_online and (now - self.last_c3_online_time) < 4.0
+        mode_names = {0: "NONE", 1: "BLE", 2: "FTM", 3: "FTM+BLE", 4: "C3+S3 360°"}
+        sector_names = {
+            0: "Chưa định hướng",
+            1: "⬆️ THẲNG TRƯỚC MŨI",
+            2: "⬅️ BÊN TRÁI",
+            3: "➡️ BÊN PHẢI",
+            4: "⬇️ PHÍA SAU LƯNG",
+        }
+        has_d = bool(online and self.beacon_has_dir and c3_alive)
         return {
             "online": online,
             "zone_id": self.beacon_zone_id,
             "dist_cm": self.beacon_dist_cm if online else 0,
             "dist_m": round(self.beacon_dist_cm / 100.0, 2) if online else 0.0,
             "rssi": self.beacon_rssi if online else 0,
+            "c3_online": c3_alive,
+            "c3_rssi": self.beacon_c3_rssi if (online and c3_alive) else 0,
+            "has_dir": has_d,
+            "bearing_deg": self.beacon_bearing_deg if has_d else 0,
+            "dir_sector": self.beacon_dir_sector if has_d else 0,
+            "dir_label": sector_names.get(self.beacon_dir_sector, "Chưa định hướng") if has_d else ("Chờ sóng Trạm" if c3_alive else "Chưa cắm C3 cổng P2"),
+            "cal_offset_db": round(self.beacon_cal_offset_db, 1),
             "in_zone": bool(self.beacon_in_zone and online),
             "radius_cm": self.zone_radius_cm,
             "mode": mode_names.get(self.beacon_src_mode, "NONE") if online else "OFFLINE",
@@ -192,11 +375,16 @@ class SLAMMapper:
         return np.array(feats, dtype=np.float32)
 
     def apply_control_command(self, cmd: str):
-        self.last_s3_seen_time = time.time()
+        now = time.time()
+        self.last_s3_seen_time = now
         self.s3_connected = True
         cmd = (cmd or "").strip().upper()
         if not cmd:
             return
+
+        if cmd in ('W', 'S', 'A', 'D', 'Q', 'E', '1', '2', '3', '4'):
+            self.last_motion_time = now
+        self.data_version += 1
 
         # Giữ bản đồ ở chế độ Robot-Centric (Heading-Up) cố định, không cộng dồn sai số Odometry ảo làm trôi/lệch bản đồ
         if cmd == 'W':
@@ -236,9 +424,11 @@ class SLAMMapper:
 
         now = time.time()
         self.total_packets += 1
+        self.data_version += 1
         self.last_hw_scan_time = now
         self.last_s3_seen_time = now
         self.s3_connected = True
+        is_moving = (now - self.last_motion_time) < 0.45
 
         for angle_deg, dist_mm in points:
             if dist_mm <= 40:
@@ -257,8 +447,9 @@ class SLAMMapper:
             else:
                 old_d = float(self.body_polar_dist_mm[body_bucket])
                 old_t = float(self.body_polar_updated_at[body_bucket])
-                if (now - old_t) < 0.7 and old_d < self.max_range_mm * 0.96 and abs(dist_mm - old_d) < 250.0:
-                    smoothed_d = 0.65 * float(dist_mm) + 0.35 * old_d
+                # Khi xe đang di chuyển/xoay -> cập nhật 100% khoảng cách mới tức thì (0% kéo bóng tường cũ!)
+                if not is_moving and (now - old_t) < 0.45 and old_d < self.max_range_mm * 0.96 and abs(dist_mm - old_d) < 180.0:
+                    smoothed_d = 0.82 * float(dist_mm) + 0.18 * old_d
                 else:
                     smoothed_d = float(dist_mm)
 
@@ -267,17 +458,18 @@ class SLAMMapper:
                 self.body_polar_dist_mm[body_bucket] = smoothed_d
                 self.body_polar_updated_at[body_bucket] = now
                 # Làm liền đường biên giữa 2 tia kế cận (±1 độ)
+                neighbor_age = 0.05 if is_moving else 0.12
                 b_prev = (bucket - 1) % 360
                 b_next = (bucket + 1) % 360
-                if now - self.polar_updated_at[b_prev] > 0.15:
+                if now - self.polar_updated_at[b_prev] > neighbor_age:
                     self.polar_dist_mm[b_prev] = smoothed_d
-                if now - self.polar_updated_at[b_next] > 0.15:
+                if now - self.polar_updated_at[b_next] > neighbor_age:
                     self.polar_dist_mm[b_next] = smoothed_d
                 bb_prev = (body_bucket - 1) % 360
                 bb_next = (body_bucket + 1) % 360
-                if now - self.body_polar_updated_at[bb_prev] > 0.15:
+                if now - self.body_polar_updated_at[bb_prev] > neighbor_age:
                     self.body_polar_dist_mm[bb_prev] = smoothed_d
-                if now - self.body_polar_updated_at[bb_next] > 0.15:
+                if now - self.body_polar_updated_at[bb_next] > neighbor_age:
                     self.body_polar_dist_mm[bb_next] = smoothed_d
 
     def reset_map(self):
@@ -290,6 +482,7 @@ class SLAMMapper:
         self.robot_theta_deg = 0.0
         self.trajectory = [(0.0, 0.0)]
         self.zone_center_mm = None
+        self.data_version += 1
         self.last_command = "R - DA XOA BAN DO"
 
     def get_map_base64(self):
@@ -300,15 +493,15 @@ class SLAMMapper:
         # Kim quét Radar xoay 300 độ/giây
         self.sweep_angle_deg = (self.sweep_angle_deg + 300.0 * dt) % 360.0
 
-        # Giải phóng các tia cũ dựa theo mốc quét cuối cùng (last_hw_scan_time) thay vì đồng hồ thực:
-        # khi mạng lag hoặc ESP32-S3 quét BLE/FTM bị khựng 1-5s, toàn bộ bản đồ vẫn giữ ổn định, không bị chớp xóa trắng!
+        # Xóa nhanh các tia cũ khi xe đang di chuyển (0.45s ~ 2.5 vòng Lidar) để tường cũ biến mất tức thì không để lại bóng
         if self.last_hw_scan_time > 0:
-            if (now - self.last_hw_scan_time) > 6.0:
+            if (now - self.last_hw_scan_time) > 5.0:
                 self.body_polar_dist_mm.fill(float(self.max_range_mm))
                 self.body_polar_updated_at.fill(0.0)
             else:
+                stale_ttl = 0.45 if (now - self.last_motion_time) < 0.6 else 0.90
                 stale_body_mask = (self.body_polar_updated_at > 0) & (
-                    (self.last_hw_scan_time - self.body_polar_updated_at) > 1.8
+                    (self.last_hw_scan_time - self.body_polar_updated_at) > stale_ttl
                 )
                 self.body_polar_dist_mm[stale_body_mask] = float(self.max_range_mm)
 
@@ -386,16 +579,35 @@ class SLAMMapper:
         sy = int(ly + (self.map_size * 0.48) * math.sin(sweep_rad))
         cv2.line(vis_map, (lx, ly), (sx, sy), (0, 255, 120), 2, cv2.LINE_AA)
 
-        # 4b. Vẽ vòng cự ly Trạm Định Vị Kho ESP32-S3 đồng tâm xe (không trôi khỏi khung bản đồ)
-        beacon_active = (now - self.last_beacon_time) < 6.0 and self.beacon_dist_cm > 0
+        # 4b. Vẽ vòng cự ly + KIM LA BÀN CHỈ HƯỚNG TRẠM KHO 360° (Đôi Tai C3 Mini + ESP32-S3)
+        beacon_active = (now - self.last_beacon_time) < 8.0 and self.beacon_dist_cm > 0
+        c3_alive_now = self.beacon_c3_online and (now - self.last_c3_online_time) < 4.0
         if beacon_active:
-            br_pix = min(int((self.beacon_dist_cm * 10.0) * self.scale), (self.map_size // 2) - 8)
+            br_pix = min(int((self.beacon_dist_cm * 10.0) * self.scale), (self.map_size // 2) - 10)
             zone_col = (0, 255, 220) if self.beacon_in_zone else (0, 180, 255)
             if br_pix > 10:
                 cv2.circle(vis_map, (lx, ly), br_pix, zone_col, 1, cv2.LINE_AA)
-                cv2.putText(vis_map, f"Z{self.beacon_zone_id}: {self.beacon_dist_cm/100:.2f}m",
-                            (lx + 6, max(66, ly - br_pix + 14)),
-                            cv2.FONT_HERSHEY_SIMPLEX, 0.38, zone_col, 1, cv2.LINE_AA)
+                if self.beacon_has_dir and c3_alive_now:
+                    # Vẽ tia la bàn chỉ thẳng về vị trí Trạm Kho (0° = hướng lên đầu xe, - = Trái, + = Phải)
+                    b_rad = math.radians(float(self.beacon_bearing_deg) - 90.0)
+                    bx = int(lx + br_pix * math.cos(b_rad))
+                    by = int(ly + br_pix * math.sin(b_rad))
+                    cv2.arrowedLine(vis_map, (lx, ly), (bx, by), (0, 215, 255), 2, cv2.LINE_AA, tipLength=0.14)
+                    cv2.circle(vis_map, (bx, by), 7, (0, 255, 220), 2, cv2.LINE_AA)
+                    cv2.circle(vis_map, (bx, by), 3, (255, 255, 255), -1, cv2.LINE_AA)
+                    sec_short = {1: "THANG", 2: "TRAI", 3: "PHAI", 4: "SAU"}.get(self.beacon_dir_sector, "")
+                    lbl_x = max(8, min(self.map_size - 155, bx + 10))
+                    lbl_y = max(68, min(self.map_size - 12, by - 6))
+                    cv2.putText(
+                        vis_map,
+                        f"KHO Z{self.beacon_zone_id}: {self.beacon_dist_cm/100:.2f}m ({self.beacon_bearing_deg:+d}d {sec_short})",
+                        (lbl_x, lbl_y),
+                        cv2.FONT_HERSHEY_SIMPLEX, 0.39, (80, 245, 255), 1, cv2.LINE_AA,
+                    )
+                else:
+                    cv2.putText(vis_map, f"Z{self.beacon_zone_id}: {self.beacon_dist_cm/100:.2f}m",
+                                (lx + 6, max(66, ly - br_pix + 14)),
+                                cv2.FONT_HERSHEY_SIMPLEX, 0.38, zone_col, 1, cv2.LINE_AA)
 
         # 5. Vẽ khung chữ nhật thân xe AGV theo đúng tỷ lệ 25x35cm (Lidar đặt ở góc đầu xe bên phải)
         x_right = int(round(lx + self.lidar_inset_right_mm * self.scale))
@@ -447,14 +659,17 @@ class SLAMMapper:
 
         us_str = f" | SieuAm: {self.ultrasonic_mm/10:.1f}cm" if us_active else ""
         if beacon_active:
-            b_tag = "TRONG 1m" if self.beacon_in_zone else "NGOAI 1m"
-            b_str = f" | Z{self.beacon_zone_id}:{self.beacon_dist_cm/100:.2f}m({b_tag})"
+            if self.beacon_has_dir and c3_alive_now:
+                b_str = f" | Z{self.beacon_zone_id}:{self.beacon_dist_cm/100:.2f}m ({self.beacon_bearing_deg:+d}deg)"
+            else:
+                b_tag = "TRONG 1m" if self.beacon_in_zone else "NGOAI 1m"
+                b_str = f" | Z{self.beacon_zone_id}:{self.beacon_dist_cm/100:.2f}m({b_tag})"
         else:
             b_str = ""
         pose_text = f"Lenh: {self.last_command}{us_str}{b_str}"
         cv2.putText(vis_map, pose_text, (10, 44), cv2.FONT_HERSHEY_SIMPLEX, 0.39, (210, 215, 220), 1, cv2.LINE_AA)
 
-        ret, buffer = cv2.imencode('.jpg', vis_map, [int(cv2.IMWRITE_JPEG_QUALITY), 85])
+        ret, buffer = cv2.imencode('.jpg', vis_map, [int(cv2.IMWRITE_JPEG_QUALITY), 80])
         if not ret:
             return None
         return base64.b64encode(buffer).decode('utf-8')
@@ -591,7 +806,7 @@ class SLAMMapper:
         cv2.putText(canvas, f"Trang thai: {state_txt} | Nguong phanh: 20.0 cm", (10, 41),
                     cv2.FONT_HERSHEY_SIMPLEX, 0.40, (210, 215, 220), 1, cv2.LINE_AA)
 
-        ret, buffer = cv2.imencode('.jpg', canvas, [int(cv2.IMWRITE_JPEG_QUALITY), 85])
+        ret, buffer = cv2.imencode('.jpg', canvas, [int(cv2.IMWRITE_JPEG_QUALITY), 80])
         if not ret:
             return None
         return base64.b64encode(buffer).decode('utf-8')

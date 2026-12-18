@@ -1,3 +1,7 @@
+# ================= BỎ QUA FILE BÍ MẬT (API KEY) =================
+.env
+*.env
+
 # ================= BỎ QUA CÁC THƯ MỤC NẶNG & TẠM THỜI =================
 venv/
 __pycache__/

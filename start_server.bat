@@ -24,7 +24,13 @@ if exist "tools\venv\Scripts\python.exe" (
         call venv\Scripts\activate.bat
     )
 )
-echo [*] Dang khoi dong FastAPI Server...
+echo [*] Dang kiem tra va giai phong cong 8000/8888/8889 (neu co ban Server cu)...
+for /f "tokens=5" %%a in ('netstat -aon ^| findstr ":8000 " ^| findstr "LISTENING"') do taskkill /F /PID %%a >nul 2>&1
+for /f "tokens=5" %%a in ('netstat -aon ^| findstr ":8888 " ^| findstr "LISTENING"') do taskkill /F /PID %%a >nul 2>&1
+for /f "tokens=5" %%a in ('netstat -aon ^| findstr ":8889 "') do taskkill /F /PID %%a >nul 2>&1
+netsh advfirewall firewall add rule name="AGV_Server_Direct_LAN_TCP" dir=in action=allow protocol=TCP localport=8000,8888 >nul 2>&1
+netsh advfirewall firewall add rule name="AGV_Server_Direct_LAN_UDP" dir=in action=allow protocol=UDP localport=8889 >nul 2>&1
+echo [*] Dang khoi dong FastAPI Server (Ho tro truyen thang UDP/LAN Sieu Toc ^<2ms)...
 if exist "src\main.py" (
     python src\main.py
 ) else (

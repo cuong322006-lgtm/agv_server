@@ -31,8 +31,23 @@ app = FastAPI(title="AGV Server Dashboard (Secure Multi-Network)")
 AGV_SECRET_KEY = os.environ.get("AGV_SECRET_KEY", "Cuong_AGV_Secret_2026")
 
 # Khởi tạo các module
+def _on_esp_udp_wifi_ssid(role: str, ssid_label: str):
+    global agv_s3_wifi_ssid, agv_cam_wifi_ssid
+    if role == "S3":
+        agv_s3_wifi_ssid = ssid_label
+    elif role == "CAM":
+        agv_cam_wifi_ssid = ssid_label
+
 slam_mapper = SLAMMapper(map_size=500, max_range_mm=5000)
-lidar_server = LidarTCPServer(host='0.0.0.0', port=8888, slam_mapper=slam_mapper)
+lidar_server = LidarTCPServer(
+    host='0.0.0.0',
+    port=8888,
+    udp_port=8889,
+    http_port=8000,
+    secret_key=AGV_SECRET_KEY,
+    slam_mapper=slam_mapper,
+    on_wifi_ssid_cb=_on_esp_udp_wifi_ssid,
+)
 vision_ai = VisionAI()
 nav_ai = NavImitationAI(slam_mapper=slam_mapper, project_root=PROJECT_ROOT)
 
@@ -50,6 +65,14 @@ class ZoneSearchRequest(BaseModel):
 
 class DeleteNavSessionRequest(BaseModel):
     session_id: str
+
+class ArmCommandRequest(BaseModel):
+    cmd: str
+
+class BeaconCalibrateRequest(BaseModel):
+    action: str = "ZERO"
+
+pending_s3_arm_cmd = None
 
 # === [MỚI NÂNG CẤP - BỘ ĐIỀU PHỐI TỰ ĐỘNG TÌM THÙNG HÀNG TRONG VÙNG KHO 3M] ===
 zone_search_active = False
@@ -175,14 +198,25 @@ async def zone_3m_auto_search_loop():
             zone_search_prev_dist_cm = dist_cm
             continue
 
-        # 3. Ở NGOÀI VÙNG 1M -> Dò sóng tiến về phía Trạm Định Vị (Gradient Search)
+        # 3. Ở NGOÀI VÙNG 1M -> Định hướng trực tiếp bằng Đôi Tai C3+S3 (nếu đã cắm C3) hoặc Dò sóng Gradient
         slam_mapper.auto_search_state = "APPROACHING_ZONE"
         if front_mm <= OBSTACLE_AVOID_MM:
             zone_search_msg = await _execute_smart_obstacle_avoidance(
                 clearances, f"🧭 Tới vùng 1m ({dist_cm/100:.2f}m)"
             )
+        elif b_stat.get("has_dir"):
+            bearing = int(b_stat.get("bearing_deg", 0))
+            if bearing < -20:
+                zone_search_msg = f"🧭 Đôi Tai C3+S3: Trạm ở BÊN TRÁI ({bearing}°, cách {dist_cm/100:.2f}m) -> Xoay TRÁI..."
+                await lidar_server.send_command("A")
+            elif bearing > 20:
+                zone_search_msg = f"🧭 Đôi Tai C3+S3: Trạm ở BÊN PHẢI/SAU (+{bearing}°, cách {dist_cm/100:.2f}m) -> Xoay PHẢI..."
+                await lidar_server.send_command("D")
+            else:
+                zone_search_msg = f"🚀 Khóa thẳng hướng Trạm ({bearing:+d}°, cách {dist_cm/100:.2f}m) -> Tiến thẳng vào vùng 1m!"
+                await lidar_server.send_command("W")
         elif zone_search_prev_dist_cm > 0 and (dist_cm - zone_search_prev_dist_cm) > 30:
-            # Khoảng cách tăng lên -> đang đi xa trạm -> xoay về phía thoáng hơn để đổi hướng
+            # Dự phòng khi chưa cắm C3: Khoảng cách tăng lên -> xoay về phía thoáng hơn để đổi hướng
             turn_cmd = "A" if clearances["left_mm"] >= clearances["right_mm"] else "D"
             zone_search_msg = f"🧭 Đang đi lệch khỏi Trạm ({dist_cm/100:.2f}m) -> Xoay đổi hướng..."
             await lidar_server.send_command(turn_cmd)
@@ -349,8 +383,12 @@ async def ws_push_frame(websocket: WebSocket):
         await websocket.close(code=1008)
         return
     await websocket.accept()
-    agv_cam_wifi_ssid = websocket.headers.get("x-wifi-ssid", "").strip()
-    print("[*] [WSS-TUNNEL] ESP32-CAM đã mở đường ống WebSocket Siêu Tốc qua Đường Hầm!")
+    client_host = websocket.client.host if websocket.client else ""
+    is_direct_lan = client_host not in ("127.0.0.1", "::1", "")
+    raw_ssid = websocket.headers.get("x-wifi-ssid", "").strip()
+    agv_cam_wifi_ssid = f"{raw_ssid} [LAN <5ms]" if (is_direct_lan and raw_ssid) else raw_ssid
+    mode_tag = f"LAN TRỰC TIẾP ({client_host})" if is_direct_lan else "Đường Hầm Cloudflare"
+    print(f"[*] ⚡ [CAM-WS] ESP32-CAM đã mở đường ống WebSocket Siêu Tốc qua {mode_tag}!")
     try:
         while True:
             jpg_bytes = await websocket.receive_bytes()
@@ -365,14 +403,15 @@ async def ws_push_frame(websocket: WebSocket):
                 await websocket.send_text("K")
             vision_ai.receive_pushed_frame(jpg_bytes)
     except Exception as e:
-        print(f"[*] [WSS-TUNNEL] ESP32-CAM ngắt kết nối WebSocket: {e}")
+        print(f"[*] [CAM-WS] ESP32-CAM ngắt kết nối WebSocket: {e}")
     finally:
         agv_cam_wifi_ssid = ""
 
 @app.websocket("/ws/push_lidar")
 async def ws_push_lidar(websocket: WebSocket):
     """
-    Đường ống WebSocket 2 chiều qua Đường Hầm cho ESP32-S3 (Lidar + Điều khiển tức thì).
+    Đường ống WebSocket 2 chiều cho ESP32-S3 (hỗ trợ cả LAN trực tiếp lẫn dự phòng Đường Hầm).
+    Loại bỏ gói 'K' dội ngược dư thừa để không gây nghẽn hàng đợi TCP.
     """
     global agv_s3_wifi_ssid
     key = websocket.headers.get("x-agv-key", "")
@@ -380,32 +419,40 @@ async def ws_push_lidar(websocket: WebSocket):
         await websocket.close(code=1008)
         return
     await websocket.accept()
-    agv_s3_wifi_ssid = websocket.headers.get("x-wifi-ssid", "").strip()
+    client_host = websocket.client.host if websocket.client else ""
+    is_direct_lan = client_host not in ("127.0.0.1", "::1", "")
+    raw_ssid = websocket.headers.get("x-wifi-ssid", "").strip()
+    if not lidar_server.is_udp_direct_active():
+        agv_s3_wifi_ssid = f"{raw_ssid} [LAN-WS]" if (is_direct_lan and raw_ssid) else raw_ssid
     slam_mapper.notify_s3_heartbeat()
-    print("[*] [WSS-TUNNEL] ESP32-S3 (Lidar & Control) đã mở đường ống WebSocket 2 chiều qua Đường Hầm!")
+    print(f"[*] [S3-WS] ESP32-S3 đã mở đường ống WebSocket ({'LAN ' + client_host if is_direct_lan else 'Tunnel'})!")
     try:
         while True:
-            # === [MỚI NÂNG CẤP - BẮN CẤU HÌNH WIFI MỚI XUỐNG ESP32-S3 NẾU CÓ] ===
-            global pending_s3_wifi_cfg
+            global pending_s3_wifi_cfg, pending_s3_arm_cmd
             if pending_s3_wifi_cfg:
                 await websocket.send_text(pending_s3_wifi_cfg)
                 print(f"[*] [WIFI-OTA] Đã bắn cấu hình Wi-Fi mới xuống ESP32-S3!")
                 pending_s3_wifi_cfg = None
+            if pending_s3_arm_cmd:
+                await websocket.send_text(pending_s3_arm_cmd)
+                pending_s3_arm_cmd = None
             try:
-                raw_bytes = await asyncio.wait_for(websocket.receive_bytes(), timeout=0.05)
+                raw_bytes = await asyncio.wait_for(websocket.receive_bytes(), timeout=0.015)
                 if len(raw_bytes) > 1:
                     cmd = lidar_server.receive_pushed_lidar(raw_bytes)
                 else:
                     cmd = lidar_server.receive_pushed_lidar(b"")
-                await websocket.send_text(cmd if cmd else "K")
+                if cmd:
+                    await websocket.send_text(cmd)
             except asyncio.TimeoutError:
                 cmd = lidar_server.receive_pushed_lidar(b"")
                 if cmd:
                     await websocket.send_text(cmd)
     except Exception as e:
-        print(f"[*] [WSS-TUNNEL] ESP32-S3 ngắt kết nối WebSocket: {e}")
+        print(f"[*] [S3-WS] ESP32-S3 ngắt kết nối WebSocket: {e}")
     finally:
-        agv_s3_wifi_ssid = ""
+        if not lidar_server.is_udp_direct_active():
+            agv_s3_wifi_ssid = ""
 
 HTML = """
 <!DOCTYPE html>
@@ -675,6 +722,9 @@ HTML = """
                     <button class="collapse-btn" onclick="toggleSidebar()" title="Thu gọn / Mở rộng menu">☰</button>
                 </div>
                 <nav class="nav-list">
+                    <button class="nav-item" id="nav-arm" onclick="openPanel('arm', '🦾 Cánh Tay Robot 4DOF')">
+                        <span class="nav-icon">🦾</span><span class="nav-label">Cánh Tay 4DOF</span>
+                    </button>
                     <button class="nav-item" id="nav-cam" onclick="openPanel('cam', '📷 Camera &amp; Lidar')">
                         <span class="nav-icon">📷</span><span class="nav-label">Camera &amp; Lidar</span>
                     </button>
@@ -708,6 +758,56 @@ HTML = """
                     <button class="drawer-close" onclick="closePanel()" title="Đóng (ESC)">✕</button>
                 </div>
                 <div class="drawer-body">
+                    <!-- 0b. ĐIỀU KHIỂN & HIỆU CHUẨN CÁNH TAY ROBOT 4DOF (PCA9685 + LƯU FLASH ESP32) -->
+                    <div class="panel-section" id="panel-arm">
+                        <div class="card-group">
+                            <div class="card-group-title">Chỉnh Từng Khớp (4× MG996R 180°)</div>
+                            <div style="font-size:12px; display:flex; flex-direction:column; gap:8px;">
+                                <label>CH0 Đế xoay (15°–165°): <b id="arm-v0" style="color:#00d8d6;">30°</b>
+                                    <input type="range" min="15" max="165" value="30" style="width:100%;" oninput="setArmJoint(0, this.value)" />
+                                </label>
+                                <label>CH1 Vai (25°–155°): <b id="arm-v1" style="color:#00d8d6;">115°</b>
+                                    <input type="range" min="25" max="155" value="115" style="width:100%;" oninput="setArmJoint(1, this.value)" />
+                                </label>
+                                <label>CH2 Khuỷu (25°–155°): <b id="arm-v2" style="color:#00d8d6;">75°</b>
+                                    <input type="range" min="25" max="155" value="75" style="width:100%;" oninput="setArmJoint(2, this.value)" />
+                                </label>
+                                <label>CH3 Tay kẹp (50°=Mở | 135°=Kẹp | 180°=Đóng): <b id="arm-v3" style="color:#00d8d6;">180°</b>
+                                    <input type="range" min="40" max="180" value="180" style="width:100%;" oninput="setArmJoint(3, this.value)" />
+                                </label>
+                                <div class="btn-row" style="margin-top:4px;">
+                                    <button class="btn btn-yellow" style="flex:1;" onclick="sendArmCmd('ACTION|GRIP_OPEN')">🖐️ Mở (50°)</button>
+                                    <button class="btn btn-green" style="flex:1;" onclick="sendArmCmd('ACTION|GRIP_GRAB')">🤏 Kẹp (135°)</button>
+                                    <button class="btn btn-muted" style="flex:1;" onclick="sendArmCmd('ACTION|GRIP_CLOSE')">✊ Đóng (180°)</button>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="card-group">
+                            <div class="card-group-title">1. Hiệu Chuẩn &amp; Lưu Vào Flash ESP32</div>
+                            <div class="btn-row">
+                                <button class="btn btn-green" style="flex:1;" onclick="sendArmCmd('SAVE_FRONT')">💾 Lưu Góc TRƯỚC XE</button>
+                                <button class="btn btn-yellow" style="flex:1;" onclick="sendArmCmd('SAVE_REAR')">💾 Lưu Góc SAU THÙNG</button>
+                            </div>
+                            <div class="btn-row">
+                                <button class="btn btn-secondary" style="flex:1;" onclick="sendArmCmd('SAVE_SAFE_LIFT')">⬆️ Lưu Góc Né Lidar</button>
+                                <button class="btn btn-muted" onclick="sendArmCmd('RELEASE')">🔓 Thả Lỏng</button>
+                            </div>
+                        </div>
+                        <div class="card-group">
+                            <div class="card-group-title">2. Điều Khiển Nhanh (Tự Né YDLidar X2)</div>
+                            <div class="btn-row">
+                                <button class="btn" style="flex:1;" onclick="sendArmCmd('ACTION|HOME')">🏠 Trước Đầu Xe</button>
+                                <button class="btn btn-green" style="flex:1;" onclick="sendArmCmd('ACTION|PICK')">🤏 Gắp Hàng</button>
+                            </div>
+                            <button class="btn btn-yellow" onclick="sendArmCmd('ACTION|DROP_REAR')">🔄 Xoay Phải → Thả Sau Thùng</button>
+                            <div class="btn-row">
+                                <button class="btn btn-danger" style="flex:1;" onclick="sendArmCmd('ACTION|LEFT')">⬅️ Trái (Đỏ -25°)</button>
+                                <button class="btn" style="flex:1; background:#0984e3; color:#fff;" onclick="sendArmCmd('ACTION|RIGHT')">➡️ Phải (Xanh +45°)</button>
+                            </div>
+                            <div class="status-box" id="arm-status-box" style="font-size:12px;">Chỉnh 4 thanh trượt khớp tư thế trước xe rồi bấm Lưu Flash</div>
+                        </div>
+                    </div>
+
                     <!-- 1. CAMERA & LIDAR -->
                     <div class="panel-section" id="panel-cam">
                         <div class="card-group">
@@ -735,11 +835,26 @@ HTML = """
                         </div>
                     </div>
 
-                    <!-- 2. ĐỊNH VỊ KHO 1M -->
+                    <!-- 2. ĐỊNH VỊ KHO 1M & ĐÔI TAI ĐỊNH HƯỚNG 360° (C3 MINI + S3) -->
                     <div class="panel-section" id="panel-zone">
                         <div class="card-group">
-                            <div class="card-group-title">Trạng Thái Trạm ESP32-S3 (Wi-Fi FTM + BLE)</div>
+                            <div class="card-group-title">Trạng Thái Trạm Kho &amp; La Bàn Đôi Tai 360°</div>
                             <div id="beacon-live-badge" style="padding: 8px 10px; border-radius: 8px; background: #32404e; color: #fff; font-weight: 700; font-size: 13px; text-align: center;">Chưa thấy Trạm AGV_BEACON_Z1</div>
+                            <div id="beacon-dir-box" style="padding: 9px 10px; border-radius: 8px; background: #0f1419; border: 1px solid #2c3947; font-size: 12.5px; display: flex; flex-direction: column; gap: 5px;">
+                                <div style="display:flex; justify-content:space-between; align-items:center;">
+                                    <span>🧭 Hướng Trạm:</span>
+                                    <b id="beacon-dir-text" style="color:#00d8d6; font-size:13.5px;">Chưa cắm C3 cổng P2</b>
+                                </div>
+                                <div style="display:flex; justify-content:space-between; font-size:11.5px; color:#8b9bb0;">
+                                    <span id="ear-left-rssi">👂 Trái (C3): -- dBm</span>
+                                    <span id="ear-right-rssi">👂 Phải (S3): -- dBm</span>
+                                </div>
+                                <div style="font-size:11px; color:#8b9bb0;" id="ear-cal-info">Bù lệch 0° đang lưu: 0.0 dB</div>
+                            </div>
+                            <div class="btn-row">
+                                <button class="btn btn-yellow" style="flex:1;" onclick="calibrateBeaconZero('ZERO')" title="Đặt Trạm Kho thẳng trước mũi xe ~1m rồi bấm để khóa góc 0°">⚖️ Cân Bằng Hướng 0°</button>
+                                <button class="btn btn-muted" onclick="calibrateBeaconZero('RESET')" title="Xóa bù lệch về 0.0 dB">↺ Reset</button>
+                            </div>
                         </div>
                         <div class="card-group">
                             <div class="card-group-title">Tìm Thùng Hàng Trong Bán Kính 1m</div>
@@ -1024,30 +1139,68 @@ HTML = """
                 var st = document.getElementById('zone-search-status');
                 var hdr = document.getElementById('hdr-beacon-pill');
                 var dot = document.getElementById('dot-zone');
+                var dirTxt = document.getElementById('beacon-dir-text');
+                var earL = document.getElementById('ear-left-rssi');
+                var earR = document.getElementById('ear-right-rssi');
+                var calInfo = document.getElementById('ear-cal-info');
                 dot.className = 'nav-dot';
 
+                if (earL) {
+                    earL.innerText = b.c3_online
+                        ? ("👂 Trái (C3): " + (b.c3_rssi ? (b.c3_rssi + " dBm") : "Đang dò..."))
+                        : "👂 Trái (C3): Chưa cắm P2";
+                    earL.style.color = b.c3_online ? "#0be881" : "#8b9bb0";
+                }
+                if (earR) {
+                    earR.innerText = "👂 Phải (S3): " + (b.rssi ? (b.rssi + " dBm") : "-- dBm");
+                    earR.style.color = b.rssi ? "#00d8d6" : "#8b9bb0";
+                }
+                if (calInfo && typeof b.cal_offset_db !== 'undefined') {
+                    calInfo.innerText = "Bù lệch 0° đang lưu trong Flash: " + (b.cal_offset_db >= 0 ? "+" : "") + b.cal_offset_db + " dB";
+                }
+                if (dirTxt) {
+                    if (b.has_dir) {
+                        var angStr = (b.bearing_deg >= 0 ? "+" : "") + b.bearing_deg + "°";
+                        dirTxt.innerText = b.dir_label + " (" + angStr + ")";
+                        dirTxt.style.color = (Math.abs(b.bearing_deg) <= 18) ? "#0be881" : "#ffd32a";
+                    } else {
+                        dirTxt.innerText = b.dir_label || "Chưa định hướng";
+                        dirTxt.style.color = "#8b9bb0";
+                    }
+                }
+
+                var dirShort = b.has_dir ? (" | " + (b.bearing_deg >= 0 ? "+" : "") + b.bearing_deg + "°") : "";
                 if (b.online) {
                     if (b.in_zone) {
                         badge.style.background = "#05c46b"; badge.style.color = "#111820";
-                        badge.innerText = "✅ TRONG VÙNG 1M | Z" + b.zone_id + ": " + b.dist_m.toFixed(2) + "m [" + b.mode + "]";
+                        badge.innerText = "✅ TRONG VÙNG 1M | Z" + b.zone_id + ": " + b.dist_m.toFixed(2) + "m" + dirShort + " [" + b.mode + "]";
                         hdr.style.background = "rgba(5,196,107,0.22)"; hdr.style.color = "#0be881"; hdr.style.borderColor = "#05c46b";
-                        hdr.innerText = "📡 Kho Z" + b.zone_id + ": " + b.dist_m.toFixed(2) + "m (TRONG 1m)";
+                        hdr.innerText = "📡 Kho Z" + b.zone_id + ": " + b.dist_m.toFixed(2) + "m" + dirShort + " (TRONG 1m)";
                         dot.classList.add('on-green');
                     } else {
                         badge.style.background = "#ffa801"; badge.style.color = "#111820";
-                        badge.innerText = "📡 NGOÀI VÙNG 1M | Z" + b.zone_id + ": " + b.dist_m.toFixed(2) + "m [" + b.mode + "]";
+                        badge.innerText = "📡 NGOÀI VÙNG 1M | Z" + b.zone_id + ": " + b.dist_m.toFixed(2) + "m" + dirShort + " [" + b.mode + "]";
                         hdr.style.background = "rgba(255,168,1,0.22)"; hdr.style.color = "#ffd32a"; hdr.style.borderColor = "#ffa801";
-                        hdr.innerText = "📡 Kho Z" + b.zone_id + ": " + b.dist_m.toFixed(2) + "m (Ngoài 1m)";
+                        hdr.innerText = "📡 Kho Z" + b.zone_id + ": " + b.dist_m.toFixed(2) + "m" + dirShort;
                         dot.classList.add('on-yellow');
                     }
                 } else {
                     badge.style.background = "#32404e"; badge.style.color = "#ffffff";
-                    badge.innerText = "Chưa thấy Trạm AGV_BEACON_Z1";
+                    badge.innerText = b.c3_online ? "C3 Đã Kết Nối Cổng P2 | Đang chờ bật Trạm Kho..." : "Chưa thấy Trạm AGV_BEACON_Z1";
                     hdr.style.background = "#26313d"; hdr.style.color = "#cbd5e1"; hdr.style.borderColor = "#3c4d60";
-                    hdr.innerText = "📡 Kho 1m: Chưa thấy";
+                    hdr.innerText = b.c3_online ? "📡 Kho 1m: C3 Sẵn sàng" : "📡 Kho 1m: Chưa thấy";
                 }
                 if (b.active) { dot.className = 'nav-dot on-green'; }
                 if (b.search_msg) { st.innerText = b.search_msg; }
+            }
+
+            async function calibrateBeaconZero(act) {
+                var res = await fetch('/api/beacon/calibrate', {
+                    method: 'POST', headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({action: act || 'ZERO'})
+                });
+                var data = await res.json();
+                document.getElementById('zone-search-status').innerText = data.message;
             }
 
             async function startZoneSearch() {
@@ -1233,6 +1386,29 @@ HTML = """
             }
             fetch('/api/dataset/status').then(r => r.json()).then(d => updateDatasetUI(d)).catch(() => {});
 
+            // ===== API ĐIỀU KHIỂN CÁNH TAY ROBOT 4DOF =====
+            var armSendTimers = {};
+            function setArmJoint(ch, val) {
+                var el = document.getElementById('arm-v' + ch);
+                if (el) el.innerText = val + "°";
+                if (armSendTimers[ch]) clearTimeout(armSendTimers[ch]);
+                armSendTimers[ch] = setTimeout(function() {
+                    sendArmCmd("SET|" + ch + "|" + val);
+                }, 70);
+            }
+
+            async function sendArmCmd(cmdStr) {
+                try {
+                    var res = await fetch('/api/arm/command', {
+                        method: 'POST', headers: {'Content-Type': 'application/json'},
+                        body: JSON.stringify({cmd: cmdStr})
+                    });
+                    var d = await res.json();
+                    var st = document.getElementById('arm-status-box');
+                    if (st) st.innerText = d.message || ("Đã gửi: " + cmdStr);
+                } catch (e) {}
+            }
+
             // ===== API CHIA SẺ LINK =====
             var shareLinkTimer = null;
             async function refreshShareLinks() {
@@ -1274,6 +1450,12 @@ HTML = """
             var holdCmdInFlightAt = 0;
 
             async function sendCmd(cmd, isHeartbeat) {
+                // Ưu tiên đẩy tức thì 0.1ms qua ống WebSocket Dashboard đang mở sẵn (không tốn thời gian bắt tay HTTP)
+                if (typeof ws !== 'undefined' && ws && ws.readyState === WebSocket.OPEN) {
+                    ws.send("CMD:" + cmd);
+                    document.getElementById('cmd-status').innerText = "⚡ Lệnh tức thì: " + cmd;
+                    return;
+                }
                 if (isHeartbeat && holdCmdInFlight && (Date.now() - holdCmdInFlightAt) < 1500) return;
                 holdCmdInFlight = true;
                 holdCmdInFlightAt = Date.now();
@@ -1496,6 +1678,19 @@ async def api_zone_search_status():
     st["search_msg"] = zone_search_msg
     return st
 
+@app.post("/api/beacon/calibrate")
+async def api_beacon_calibrate(req: BeaconCalibrateRequest):
+    global pending_s3_arm_cmd
+    act = (req.action or "ZERO").strip().upper()
+    if act not in ("ZERO", "RESET"):
+        act = "ZERO"
+    wire_cmd = f"#BCAL:{act}\n"
+    if not lidar_server.push_udp_payload_now(wire_cmd):
+        pending_s3_arm_cmd = wire_cmd
+    msg = slam_mapper.calibrate_server_dual_ear(act)
+    print(f"[*] [DUAL-EAR] {msg}")
+    return {"success": True, "message": msg}
+
 # === [MỚI NÂNG CẤP - API IMITATION LEARNING (HỌC BẮT CHƯỚC LÁI XE TỰ HÀNH)] ===
 @app.get("/api/nav_ai/status")
 async def api_nav_ai_status():
@@ -1543,13 +1738,15 @@ async def update_remote_wifi(req: RemoteWiFiConfigRequest):
     if req.ssid.strip() == "CLEAR":
         cfg_str = "#WIFI:CLEAR\n"
         pending_cam_wifi_cfg = cfg_str
-        pending_s3_wifi_cfg = cfg_str
-        print("[*] [WIFI-OTA] Đã xếp lệnh XÓA FLASH về mặc định cho cả 2 ESP32!")
+        if not lidar_server.push_udp_payload_now(cfg_str):
+            pending_s3_wifi_cfg = cfg_str
+        print("[*] [WIFI-OTA] Đã gửi lệnh XÓA FLASH về mặc định cho cả 2 ESP32!")
         return {"status": "Đã gửi lệnh XÓA Wi-Fi đã lưu về mặc định cho cả 2 ESP!"}
     cfg_str = f"#WIFI:{req.ssid.strip()}|{req.password.strip()}\n"
     pending_cam_wifi_cfg = cfg_str
-    pending_s3_wifi_cfg = cfg_str
-    print(f"[*] [WIFI-OTA] Đã xếp lệnh đổi Wi-Fi sang '{req.ssid.strip()}' cho cả ESP32-CAM và ESP32-S3!")
+    if not lidar_server.push_udp_payload_now(cfg_str):
+        pending_s3_wifi_cfg = cfg_str
+    print(f"[*] [WIFI-OTA] Đã gửi lệnh đổi Wi-Fi sang '{req.ssid.strip()}' cho cả ESP32-CAM và ESP32-S3!")
     return {"status": f"Đã gửi Wi-Fi '{req.ssid.strip()}' xuống 2 mạch ESP32!"}
 
 # === [MỚI NÂNG CẤP - API CHỤP DATASET YOLOV8 & ĐÓNG GÓI UPDATE CODE] ===
@@ -1592,6 +1789,17 @@ async def api_share_links():
         "lan_url": lan_url,
         "tunnel_url": tunnel_url if tunnel_url else "Đang khởi tạo link .trycloudflare.com (đợi 3s)..."
     }
+
+@app.post("/api/arm/command")
+async def api_arm_command(req: ArmCommandRequest):
+    global pending_s3_arm_cmd
+    wire_cmd = f"#ARM:{req.cmd.strip()}\n"
+    if lidar_server.push_udp_payload_now(wire_cmd):
+        print(f"[*] ⚡ [ARM-UDP] Đã bắn trực tiếp lệnh cánh tay (<2ms) xuống ESP32-S3: {req.cmd.strip()}")
+    else:
+        pending_s3_arm_cmd = wire_cmd
+        print(f"[*] [ARM-4DOF] Đã gửi lệnh cánh tay xuống ESP32-S3: {req.cmd.strip()}")
+    return {"success": True, "message": f"✅ Đã gửi: {req.cmd.strip()}"}
 
 @app.get("/api/download_update")
 async def api_download_update():
@@ -1640,12 +1848,37 @@ async def api_download_update():
 async def websocket_endpoint(websocket: WebSocket):
     await websocket.accept()
     print("[*] Web Dashboard đã kết nối WebSocket!")
-    
+
     vision_ai.start_camera()
-    
+
+    async def _recv_dashboard_cmds():
+        global zone_search_active, zone_search_msg
+        try:
+            while True:
+                txt = await websocket.receive_text()
+                if txt.startswith("CMD:"):
+                    c = txt[4:].strip().upper()
+                    if not c:
+                        continue
+                    if zone_search_active:
+                        zone_search_active = False
+                        slam_mapper.auto_search_state = "IDLE"
+                        zone_search_msg = "Đã dừng chế độ tự tìm hàng (Chuyển sang lái tay)"
+                    if nav_ai.autopilot_active:
+                        nav_ai.autopilot_active = False
+                        nav_ai.status_message = "Đã dừng AI Tự Học (Chuyển sang lái tay / DAgger)"
+                    nav_ai.record_manual_command(c)
+                    await lidar_server.send_command(c)
+        except Exception:
+            pass
+
+    recv_task = asyncio.create_task(_recv_dashboard_cmds())
+
     try:
         last_sent_cam_id = -1
         last_map_sent_time = 0.0
+        last_meta_sent_time = 0.0
+        last_rendered_data_ver = -1
         while True:
             payload = {}
             cur_cam_id = getattr(vision_ai, "rendered_frame_id", 0)
@@ -1656,30 +1889,40 @@ async def websocket_endpoint(websocket: WebSocket):
                 last_sent_cam_id = cur_cam_id
 
             now = asyncio.get_event_loop().time()
-            if now - last_map_sent_time >= 0.08:
+            cur_data_ver = getattr(slam_mapper, "data_version", 0)
+            has_fresh_sensor = (cur_data_ver != last_rendered_data_ver)
+            # Khi có gói UDP Lidar/Siêu âm/Beacon mới -> đẩy lên giao diện ngay ở tốc độ ~22 FPS (45ms)!
+            map_interval = 0.045 if has_fresh_sensor else 0.14
+            if now - last_map_sent_time >= map_interval:
                 b64_map = slam_mapper.get_map_base64()
                 if b64_map:
                     payload["map"] = b64_map
                 b64_sonar = slam_mapper.get_ultrasonic_map_base64()
                 if b64_sonar:
                     payload["sonar_map"] = b64_sonar
-                payload["dataset"] = vision_ai.get_dataset_status()
                 b_stat = slam_mapper.get_beacon_status()
                 b_stat["active"] = zone_search_active
                 b_stat["search_msg"] = zone_search_msg
                 payload["beacon"] = b_stat
+                last_rendered_data_ver = cur_data_ver
+                last_map_sent_time = now
+
+            if now - last_meta_sent_time >= 0.25:
+                payload["dataset"] = vision_ai.get_dataset_status()
                 payload["nav_ai"] = nav_ai.get_status()
                 payload["wifi"] = get_wifi_status()
-                last_map_sent_time = now
+                last_meta_sent_time = now
 
             if payload:
                 await websocket.send_text(json.dumps(payload))
-                
-            await asyncio.sleep(0.008)
+
+            await asyncio.sleep(0.006)
     except WebSocketDisconnect:
         print("[*] Web Dashboard đã ngắt kết nối WebSocket.")
     except Exception as e:
         print(f"[!] Lỗi WebSocket: {e}")
+    finally:
+        recv_task.cancel()
 
 def auto_start_tunnel_if_needed():
     import threading

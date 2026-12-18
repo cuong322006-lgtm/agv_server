@@ -137,7 +137,10 @@ def do_push():
     commit_msg = user_msg if user_msg else default_msg
 
     print("\n[*] Dang gom file va day len GitHub...")
+    # Bao ve tuyet doi: luon bo qua .env neu vo tinh bi track truoc khi git add
+    run_git(git_exe, ["rm", "-r", "--cached", "--ignore-unmatch", ".env"])
     run_git(git_exe, ["add", "."])
+    run_git(git_exe, ["reset", "HEAD", "--", ".env"])
     run_git(git_exe, ["commit", "-m", commit_msg])
     run_git(git_exe, ["branch", "-M", "main"])
 
